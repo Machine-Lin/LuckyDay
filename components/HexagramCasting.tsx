@@ -21,7 +21,19 @@ export default function HexagramCasting({
   onRetry: (index: number) => void;
 }) {
   return (
-    <ol className="divide-y divide-rule border-y border-rule">
+    <div>
+      {mode === "MANUAL" && (
+        <div className="mb-4 border border-rule bg-canvas-soft p-4 text-sm leading-relaxed text-ink-soft">
+          <p className="font-medium text-ink">手动投币规则</p>
+          <ol className="mt-2 list-inside list-decimal space-y-1">
+            <li>准备 3 枚硬币，约定「正」（字面）与「反」（花面）。</li>
+            <li>每爻实际抛掷三枚硬币后，按真实正反结果点击下方三枚硬币切换为「正」或「反」，再点「落定」记录。</li>
+            <li>按正反数量记爻：3 正为老阳（阳爻·动爻）、2 正 1 反为少阳（阳爻）、1 正 2 反为少阴（阴爻）、3 反为老阴（阴爻·动爻）。</li>
+            <li>六爻自下而上依次记录：第 1 爻在最下，第 6 爻在最上。</li>
+          </ol>
+        </div>
+      )}
+      <ol className="divide-y divide-rule border-y border-rule">
       {flips.map((flip, i) => {
         const index = i + 1;
         return (
@@ -55,6 +67,7 @@ export default function HexagramCasting({
           </li>
         );
       })}
-    </ol>
+      </ol>
+    </div>
   );
 }

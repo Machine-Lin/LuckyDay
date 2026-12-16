@@ -111,18 +111,51 @@ export default function ReportView({
         </p>
         {ai?.overall && (
           <div className="mt-5 space-y-4 font-serif text-base leading-relaxed text-ink-soft">
-            {ai.overall.conclusion ? <p>{ai.overall.conclusion}</p> : null}
+            {ai.overall.action_suggestion ? (
+              <p>
+                <span className="inline-block border border-rule bg-canvas-soft px-2.5 py-0.5 text-sm font-medium text-ink">
+                  建议：{ai.overall.action_suggestion}
+                </span>
+              </p>
+            ) : null}
             {ai.overall.caution ? (
               <div className="flex items-start gap-3 border-l-2 border-accent pl-4">
                 <span className="shrink-0 font-sans text-sm font-medium text-accent">注意</span>
                 <p>{ai.overall.caution}</p>
               </div>
             ) : null}
-            {ai.overall.action_suggestion ? (
-              <p className="text-ink-muted">建议：{ai.overall.action_suggestion}</p>
-            ) : null}
           </div>
         )}
+      </section>
+
+      {/* 分维度解读：每个维度左右排列，标签如书签，整体竖向堆叠 */}
+      <section className="mt-10 border-t border-rule pt-8">
+        <SectionLabel>分维度解读</SectionLabel>
+        <div className="mt-5 space-y-3">
+          {DIMENSIONS.map(({ key, label }) => {
+            const dim = ai?.dimensions[key];
+            return (
+              <div key={key} className="flex items-stretch gap-4 border border-rule bg-canvas p-4">
+                <div className="flex w-16 shrink-0 items-center justify-center border-r border-rule pr-4">
+                  <h3 className="font-display text-sm font-semibold tracking-widest text-ink">{label}</h3>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <span className="inline-block border border-rule bg-canvas-soft px-2.5 py-0.5 text-xs font-medium text-ink">
+                    {rule.fortune[key]}
+                  </span>
+                  {dim && (
+                    <div className="mt-2 space-y-1.5 font-serif text-sm leading-relaxed text-ink-soft">
+                      {dim.explanation ? <p>{dim.explanation}</p> : null}
+                      {dim.action_suggestion ? (
+                        <p className="font-bold">建议：{dim.action_suggestion}</p>
+                      ) : null}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </section>
 
       {/* 卦象 + 黄历：并排双栏，中间以竖线分隔 */}
@@ -185,34 +218,6 @@ export default function ReportView({
           </div>
         </section>
       </div>
-
-      {/* 分维度解读：结构化行，结论以统一徽标呈现 */}
-      <section className="mt-10 border-t border-rule pt-8">
-        <SectionLabel>分维度解读</SectionLabel>
-        <div className="mt-2 divide-y divide-rule">
-          {DIMENSIONS.map(({ key, label }) => {
-            const dim = ai?.dimensions[key];
-            return (
-              <div key={key} className="py-5 first:pt-2">
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="font-display text-sm font-semibold text-ink">{label}</h3>
-                  <span className="shrink-0 border border-rule px-2.5 py-0.5 text-xs font-medium text-ink">
-                    {rule.fortune[key]}
-                  </span>
-                </div>
-                {dim && (
-                  <div className="mt-2 space-y-1.5 font-serif text-sm leading-relaxed text-ink-soft">
-                    {dim.explanation ? <p>{dim.explanation}</p> : null}
-                    {dim.action_suggestion ? (
-                      <p className="text-ink-muted">建议：{dim.action_suggestion}</p>
-                    ) : null}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </section>
 
       {/* 依据：折叠面板 + 命中规则 + 口径说明 */}
       <section className="mt-10 border-t border-rule pt-8">

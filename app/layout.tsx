@@ -32,8 +32,12 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="zh-CN" className={`${hostGrotesk.variable} ${ebGaramond.variable}`}>
-      <body className="min-h-screen bg-canvas text-ink antialiased">
+    <html
+      lang="zh-CN"
+      className={`${hostGrotesk.variable} ${ebGaramond.variable}`}
+      suppressHydrationWarning
+    >
+      <body className="min-h-screen bg-canvas text-ink antialiased" suppressHydrationWarning>
         <header className="border-b border-rule">
           <nav className="mx-auto flex w-full max-w-3xl items-center justify-between gap-6 px-5 py-4 sm:px-6">
             <Link

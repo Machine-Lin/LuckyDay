@@ -1,27 +1,48 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { getDbClient } from "@/lib/db";
 import type { BirthTimeMode, Gender } from "@/lib/db";
 import { LOCAL_USER_ID, getBeijingToday } from "@/lib/client";
 import { resetDailyFortune } from "@/services/fortune-service";
 import { SHICHEN_RANGES } from "@/domain/calendar/ganzhi";
-import { CITIES, findCity } from "@/domain/bazi/cities";
+import { PROVINCES, findProvince, normalizeToProvince } from "@/domain/bazi/provinces";
 import { computeSolarTime, getTimezoneMeridian } from "@/domain/bazi/solar-time";
 
 const DEFAULT_TIMEZONE = "Asia/Shanghai";
-const OTHER_PLACE = "__OTHER__";
+const YEAR_START = 1900;
+
+/** 拆分出生日期 YYYY-MM-DD，便于年/月/日独立选择 */
+function parseDateParts(value: string) {
+  if (!value) return { year: "", month: "", day: "" };
+  const [year, month, day] = value.split("-");
+  return { year: year ?? "", month: month ?? "", day: day ?? "" };
+}
+
+/** 由年/月/日合并为 YYYY-MM-DD，任一项缺失返回空串 */
+function composeDate(year: string, month: string, day: string): string {
+  if (!year || !month || !day) return "";
+  return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+}
+
+/** 某年某月的天数（自动处理闰年） */
+function daysInMonthOf(year: number, month: number): number {
+  return new Date(year, month, 0).getDate();
+}
 
 /**
  * 个人档案页（《需求规格说明书》§2.4.1）
  * 出生信息表单、档案版本（FR-101~FR-105）。
  * 必填项：出生日期 + 出生时间 + 性别 + 出生地（用户最新口径）。
+ * - 出生日期按年/月/日独立下拉选择；
  * - 出生时间支持两种输入：精确时分（默认）/ 模糊时辰区间（隐藏式，点击「不清楚」展开）；
- * - 出生地选择城市后自动由经度 + 时区中央经线 + 均时差生成真太阳时；
+ * - 出生地默认为中国，选择省份后自动由省会经度 + 时区中央经线 + 均时差生成真太阳时；
  * - 性别必填，缺失不计算顺逆大运（FR-103）；
  * - 缺时辰不补造时柱、缺日期不进行八字计算（FR-104）。
  */
 export default function ProfilePage() {
+  const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -31,10 +52,10 @@ export default function ProfilePage() {
   const [birthTime, setBirthTime] = useState(""); // 精确模式：HH:mm:ss
   const [birthTimeMode, setBirthTimeMode] = useState<BirthTimeMode>("PRECISE");
   const [birthHourBranch, setBirthHourBranch] = useState(""); // 模糊模式：时辰地支
-  const [birthPlace, setBirthPlace] = useState(""); // 城市名或自定义文本
-  const [isCustomPlace, setIsCustomPlace] = useState(false); // 是否「其他（手动填写）」
+  const [birthPlace, setBirthPlace] = useState(""); // 省份名
   const [timezone, setTimezone] = useState(DEFAULT_TIMEZONE);
   const [gender, setGender] = useState<Gender | "">("");
+  const [years, setYears] = useState<number[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -49,9 +70,7 @@ export default function ProfilePage() {
           setBirthHourBranch(row.birth_hour_branch ?? "");
           setTimezone(row.timezone ?? DEFAULT_TIMEZONE);
           setGender(row.gender ?? "");
-          const place = row.birth_place ?? "";
-          setBirthPlace(place);
-          setIsCustomPlace(!!place && !findCity(place));
+          setBirthPlace(normalizeToProvince(row.birth_place ?? ""));
         }
       } catch (e) {
         if (active) setError(e instanceof Error ? e.message : "读取档案失败");
@@ -64,29 +83,53 @@ export default function ProfilePage() {
     };
   }, []);
 
-  // 出生地选择器当前值（「其他」时用占位值，实际文本存 birthPlace）
-  const placeSelectValue = isCustomPlace ? OTHER_PLACE : birthPlace;
-  const selectedCity = isCustomPlace ? undefined : findCity(birthPlace);
+  // 年份下拉仅在客户端挂载后计算（当前北京年份起，倒序至 1900），
+  // 避免服务端渲染与客户端水合时因时间差异导致选项不一致。
+  useEffect(() => {
+    const currentYear = Number(getBeijingToday().slice(0, 4));
+    setYears(
+      Array.from(
+        { length: currentYear - YEAR_START + 1 },
+        (_, i) => currentYear - i,
+      ),
+    );
+  }, []);
 
-  // 精确模式 + 已选城市 + 日期/时间齐全时，实时预览真太阳时
+  const { year: birthYear, month: birthMonth, day: birthDay } = parseDateParts(birthDate);
+  const selectedProvince = findProvince(birthPlace);
+
+  // 日期下拉选项数（按已选年/月动态计算，自动处理闰年）
+  const dayOptions = birthMonth
+    ? daysInMonthOf(Number(birthYear) || YEAR_START, Number(birthMonth))
+    : 31;
+
+  // 精确模式 + 已选省份 + 日期/时间齐全时，实时预览真太阳时
   const previewSolarTime =
-    birthTimeMode === "PRECISE" && birthDate && birthTime && selectedCity
+    birthTimeMode === "PRECISE" && birthDate && birthTime && selectedProvince
       ? computeSolarTime({
           birthDate,
           birthTime,
-          longitude: selectedCity.longitude,
+          longitude: selectedProvince.longitude,
           timezoneMeridian: getTimezoneMeridian(timezone),
         })
       : null;
 
-  const handlePlaceSelect = (value: string) => {
-    if (value === OTHER_PLACE) {
-      setIsCustomPlace(true);
-      setBirthPlace("");
-    } else {
-      setIsCustomPlace(false);
-      setBirthPlace(value);
-    }
+  const handleYearChange = (value: string) => {
+    const monthNum = Number(birthMonth);
+    const days = monthNum ? daysInMonthOf(Number(value) || YEAR_START, monthNum) : 31;
+    const day = birthDay && Number(birthDay) > days ? String(days).padStart(2, "0") : birthDay;
+    setBirthDate(composeDate(value, birthMonth, day));
+  };
+
+  const handleMonthChange = (value: string) => {
+    const yearNum = Number(birthYear) || YEAR_START;
+    const days = value ? daysInMonthOf(yearNum, Number(value)) : 31;
+    const day = birthDay && Number(birthDay) > days ? String(days).padStart(2, "0") : birthDay;
+    setBirthDate(composeDate(birthYear, value, day));
+  };
+
+  const handleDayChange = (value: string) => {
+    setBirthDate(composeDate(birthYear, birthMonth, value));
   };
 
   const handleTimeChange = (value: string) => {
@@ -119,13 +162,13 @@ export default function ProfilePage() {
       return;
     }
 
-    const city = isCustomPlace ? undefined : findCity(birthPlace);
+    const province = findProvince(birthPlace);
     const solarTime =
-      !isFuzzy && birthTime && city
+      !isFuzzy && birthTime && province
         ? computeSolarTime({
             birthDate,
             birthTime,
-            longitude: city.longitude,
+            longitude: province.longitude,
             timezoneMeridian: getTimezoneMeridian(timezone),
           }).solarTime
         : null;
@@ -140,8 +183,8 @@ export default function ProfilePage() {
         birth_time_mode: birthTimeMode,
         birth_hour_branch: isFuzzy ? birthHourBranch || null : null,
         birth_place: birthPlace || null,
-        birth_longitude: city ? city.longitude : null,
-        birth_latitude: city ? city.latitude : null,
+        birth_longitude: province ? province.longitude : null,
+        birth_latitude: province ? province.latitude : null,
         solar_time: solarTime,
         timezone: timezone || null,
         gender,
@@ -180,6 +223,8 @@ export default function ProfilePage() {
         resetMsg = reset ? "；已重置今日运势报告，可重新起卦" : "";
       }
       setMessage(`已保存${resetMsg}`);
+      // 保存成功后自动跳转至今日运势首页（档案不完整时首页会再引导回档案页）
+      router.push("/");
     } catch (e) {
       setError(e instanceof Error ? e.message : "保存失败");
     } finally {
@@ -193,7 +238,6 @@ export default function ProfilePage() {
     setBirthTimeMode("PRECISE");
     setBirthHourBranch("");
     setBirthPlace("");
-    setIsCustomPlace(false);
     setTimezone(DEFAULT_TIMEZONE);
     setGender("");
     setMessage(null);
@@ -221,48 +265,72 @@ export default function ProfilePage() {
       ) : (
         <section className="mt-10">
           <div className="space-y-8">
-            <label className="block">
+            <div>
               <span className="text-sm font-medium text-ink">
                 出生日期 <span className="text-accent">*</span>
               </span>
-              <input
-                type="date"
-                value={birthDate}
-                onChange={(e) => setBirthDate(e.target.value)}
-                className="field mt-2"
-              />
-            </label>
+              <div className="mt-2 grid grid-cols-3 gap-3">
+                <select
+                  aria-label="出生年份"
+                  value={birthYear}
+                  onChange={(e) => handleYearChange(e.target.value)}
+                  className="field"
+                >
+                  <option value="">年份</option>
+                  {years.map((y) => (
+                    <option key={y} value={y}>
+                      {y}年
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="出生月份"
+                  value={birthMonth}
+                  onChange={(e) => handleMonthChange(e.target.value)}
+                  className="field"
+                >
+                  <option value="">月份</option>
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                    <option key={m} value={String(m).padStart(2, "0")}>
+                      {m}月
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="出生日期"
+                  value={birthDay}
+                  onChange={(e) => handleDayChange(e.target.value)}
+                  className="field"
+                >
+                  <option value="">日期</option>
+                  {Array.from({ length: dayOptions }, (_, i) => i + 1).map((d) => (
+                    <option key={d} value={String(d).padStart(2, "0")}>
+                      {d}日
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
             <label className="block">
               <span className="text-sm font-medium text-ink">
-                出生地 <span className="text-accent">*</span>
+                出生地（中国） <span className="text-accent">*</span>
               </span>
               <select
-                value={placeSelectValue}
-                onChange={(e) => handlePlaceSelect(e.target.value)}
+                value={birthPlace}
+                onChange={(e) => setBirthPlace(e.target.value)}
                 className="field mt-2"
               >
-                <option value="">请选择出生地</option>
-                {CITIES.map((c) => (
-                  <option key={c.name} value={c.name}>
-                    {c.name}
-                    {c.province ? `（${c.province}）` : ""}
+                <option value="">请选择省份</option>
+                {PROVINCES.map((p) => (
+                  <option key={p.name} value={p.name}>
+                    {p.name}
                   </option>
                 ))}
-                <option value={OTHER_PLACE}>其他（手动填写）</option>
               </select>
-              {isCustomPlace && (
-                <input
-                  type="text"
-                  value={birthPlace}
-                  onChange={(e) => setBirthPlace(e.target.value)}
-                  placeholder="请输入出生地（无法自动生成真太阳时）"
-                  className="field mt-2"
-                />
-              )}
-              {selectedCity && previewSolarTime && (
+              {selectedProvince && previewSolarTime && (
                 <span className="mt-2 block text-xs text-ink-muted">
-                  出生地经度 {selectedCity.longitude}°，真太阳时 {previewSolarTime.solarTime}
+                  出生地经度 {selectedProvince.longitude}°，真太阳时 {previewSolarTime.solarTime}
                   （校正 {previewSolarTime.offsetMinutes} 分钟）
                 </span>
               )}

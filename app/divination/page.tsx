@@ -177,6 +177,7 @@ export default function DivinationPage() {
             <label className="flex items-center gap-2 text-ink">
               <input type="radio" checked={mode === "MANUAL"} onChange={() => setMode("MANUAL")} />
               手动投币
+              <span className="text-xs text-ink-muted">（手动投币更准确）</span>
             </label>
           </div>
           <p className="mt-3 text-xs text-ink-muted">专项占卜独立成卦，不覆盖当天每日运势报告。</p>

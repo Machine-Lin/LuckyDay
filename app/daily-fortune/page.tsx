@@ -189,6 +189,7 @@ export default function DailyFortunePage() {
                 onChange={() => setMode("MANUAL")}
               />
               手动投币
+              <span className="text-xs text-ink-muted">（手动投币更准确）</span>
             </label>
           </div>
           <button type="button" onClick={begin} className="btn btn-primary mt-8">

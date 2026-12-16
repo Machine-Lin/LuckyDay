@@ -81,9 +81,11 @@ export default function HomePage() {
               <p className="font-display text-2xl font-semibold tracking-tight text-ink">
                 {overall.state}
               </p>
-              {overall.conclusion ? (
-                <p className="mt-3 max-w-xl font-serif text-base leading-relaxed text-ink-soft">
-                  {overall.conclusion}
+              {overall.action_suggestion ? (
+                <p className="mt-3">
+                  <span className="inline-block border border-rule bg-canvas-soft px-2.5 py-0.5 text-sm font-medium text-ink">
+                    建议：{overall.action_suggestion}
+                  </span>
                 </p>
               ) : null}
               {report.isDegraded ? (
