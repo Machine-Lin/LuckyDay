@@ -56,8 +56,8 @@ export default function CoinFlipButton({
             type="button"
             onClick={() => toggle(i)}
             disabled={mode === "RANDOM" || disabled}
-            className={`coin h-9 w-9 rounded-full border text-sm font-medium transition-colors
-              ${s === "HEADS" ? "border-gold bg-[#f7efdf] text-ink" : "border-ink/20 bg-white text-ink"}
+            className={`coin h-9 w-9 border text-sm font-medium transition-colors
+              ${s === "HEADS" ? "border-night bg-night text-night-text" : "border-rule bg-transparent text-ink"}
               ${tossing ? "coin-toss" : ""}
               ${mode === "RANDOM" || disabled ? "cursor-default" : "cursor-pointer"}`}
             aria-label={s === "HEADS" ? "正面" : "反面"}
@@ -71,7 +71,7 @@ export default function CoinFlipButton({
           type="button"
           onClick={toss}
           disabled={disabled || tossing}
-          className="rounded-md bg-ink px-3 py-1.5 text-sm text-white hover:opacity-90 disabled:opacity-50"
+          className="btn btn-primary px-3 py-1.5 text-sm"
         >
           投第 {index} 爻
         </button>
@@ -80,7 +80,7 @@ export default function CoinFlipButton({
           type="button"
           onClick={() => commit(sides)}
           disabled={disabled}
-          className="rounded-md bg-ink px-3 py-1.5 text-sm text-white hover:opacity-90 disabled:opacity-50"
+          className="btn btn-primary px-3 py-1.5 text-sm"
         >
           落定
         </button>

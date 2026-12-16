@@ -41,39 +41,44 @@ export default function HistoryPage() {
   }, []);
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
-      <header className="mb-8">
-        <h1 className="text-2xl font-semibold tracking-wide text-ink">历史记录</h1>
-        <p className="muted mt-1 text-sm">
-          历史报告不可变，保留生成时快照
+    <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-14">
+      <header className="border-b border-rule pb-8">
+        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ink-muted">
+          History
         </p>
+        <h1 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
+          历史记录
+        </h1>
+        <p className="mt-3 text-sm text-ink-muted">历史报告不可变，保留生成时快照</p>
       </header>
 
-      {error && <p className="mb-4 px-1 text-sm text-cinnabar">{error}</p>}
+      {error && <p className="mt-8 text-sm text-accent">{error}</p>}
 
       {loading ? (
-        <section className="card p-6">
-          <p className="muted text-sm">正在读取历史…</p>
-        </section>
+        <p className="mt-8 text-sm text-ink-muted">正在读取历史…</p>
       ) : (
         <>
-          <section className="mb-6">
-            <h2 className="mb-3 text-sm font-medium text-ink">每日运势</h2>
+          <section className="mt-10">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-ink-muted">
+              每日运势
+            </h2>
             {dailies.length === 0 ? (
-              <div className="card p-6">
-                <p className="muted text-sm">暂无每日运势历史。</p>
-              </div>
+              <p className="mt-4 border-t border-rule pt-4 text-sm text-ink-muted">
+                暂无每日运势历史。
+              </p>
             ) : (
-              <ul className="space-y-2">
+              <ul className="mt-2 divide-y divide-rule border-y border-rule">
                 {dailies.map((d) => (
-                  <li key={d.id} className="card flex items-center justify-between p-4">
-                    <div>
+                  <li key={d.id} className="flex items-center justify-between gap-4 py-4">
+                    <div className="min-w-0">
                       <p className="text-sm font-medium text-ink">{d.fortuneDate}</p>
-                      <p className="muted mt-1 text-sm">{d.ruleResult.fortune.overall}</p>
+                      <p className="mt-1 truncate text-sm text-ink-muted">
+                        {d.ruleResult.fortune.overall}
+                      </p>
                     </div>
                     <Link
                       href={`/report?type=daily&date=${d.fortuneDate}`}
-                      className="rounded-md border border-ink/20 px-3 py-1.5 text-sm hover:bg-ink/5"
+                      className="btn btn-outline shrink-0 px-3 py-1.5 text-xs"
                     >
                       查看
                     </Link>
@@ -83,25 +88,27 @@ export default function HistoryPage() {
             )}
           </section>
 
-          <section>
-            <h2 className="mb-3 text-sm font-medium text-ink">专项占卜</h2>
+          <section className="mt-10">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-ink-muted">
+              专项占卜
+            </h2>
             {divinations.length === 0 ? (
-              <div className="card p-6">
-                <p className="muted text-sm">暂无专项占卜记录。</p>
-              </div>
+              <p className="mt-4 border-t border-rule pt-4 text-sm text-ink-muted">
+                暂无专项占卜记录。
+              </p>
             ) : (
-              <ul className="space-y-2">
+              <ul className="mt-2 divide-y divide-rule border-y border-rule">
                 {divinations.map((d) => (
-                  <li key={d.id} className="card flex items-center justify-between p-4">
-                    <div>
-                      <p className="text-sm font-medium text-ink">{d.divinationTopic}</p>
-                      <p className="muted mt-1 text-sm">
+                  <li key={d.id} className="flex items-center justify-between gap-4 py-4">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-ink">{d.divinationTopic}</p>
+                      <p className="mt-1 truncate text-sm text-ink-muted">
                         {d.fortuneDate} · {d.ruleResult.fortune.overall}
                       </p>
                     </div>
                     <Link
                       href={`/report?type=divination&id=${d.id}`}
-                      className="rounded-md border border-ink/20 px-3 py-1.5 text-sm hover:bg-ink/5"
+                      className="btn btn-outline shrink-0 px-3 py-1.5 text-xs"
                     >
                       查看
                     </Link>

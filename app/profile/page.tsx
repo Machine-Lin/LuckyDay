@@ -203,39 +203,44 @@ export default function ProfilePage() {
   const missingRequired = !birthDate || !birthPlace || gender === "";
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
-      <header className="mb-8">
-        <h1 className="text-2xl font-semibold tracking-wide text-ink">个人档案</h1>
-        <p className="muted mt-1 text-sm">
+    <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-14">
+      <header className="border-b border-rule pb-8">
+        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ink-muted">
+          Profile
+        </p>
+        <h1 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
+          个人档案
+        </h1>
+        <p className="mt-3 text-sm text-ink-muted">
           出生信息修改后记录出生档案版本，历史报告不受影响
         </p>
       </header>
 
-      <section className="card p-6">
-        {loading ? (
-          <p className="muted text-sm">正在读取档案…</p>
-        ) : (
-          <div className="space-y-4">
+      {loading ? (
+        <p className="mt-8 text-sm text-ink-muted">正在读取档案…</p>
+      ) : (
+        <section className="mt-10">
+          <div className="space-y-8">
             <label className="block">
               <span className="text-sm font-medium text-ink">
-                出生日期 <span className="text-cinnabar">*</span>
+                出生日期 <span className="text-accent">*</span>
               </span>
               <input
                 type="date"
                 value={birthDate}
                 onChange={(e) => setBirthDate(e.target.value)}
-                className="mt-1 w-full rounded-md border border-ink/20 px-3 py-2 text-sm"
+                className="field mt-2"
               />
             </label>
 
             <label className="block">
               <span className="text-sm font-medium text-ink">
-                出生地 <span className="text-cinnabar">*</span>
+                出生地 <span className="text-accent">*</span>
               </span>
               <select
                 value={placeSelectValue}
                 onChange={(e) => handlePlaceSelect(e.target.value)}
-                className="mt-1 w-full rounded-md border border-ink/20 bg-white px-3 py-2 text-sm"
+                className="field mt-2"
               >
                 <option value="">请选择出生地</option>
                 {CITIES.map((c) => (
@@ -252,11 +257,11 @@ export default function ProfilePage() {
                   value={birthPlace}
                   onChange={(e) => setBirthPlace(e.target.value)}
                   placeholder="请输入出生地（无法自动生成真太阳时）"
-                  className="mt-2 w-full rounded-md border border-ink/20 px-3 py-2 text-sm"
+                  className="field mt-2"
                 />
               )}
               {selectedCity && previewSolarTime && (
-                <span className="muted mt-1 block text-xs">
+                <span className="mt-2 block text-xs text-ink-muted">
                   出生地经度 {selectedCity.longitude}°，真太阳时 {previewSolarTime.solarTime}
                   （校正 {previewSolarTime.offsetMinutes} 分钟）
                 </span>
@@ -265,48 +270,48 @@ export default function ProfilePage() {
 
             <label className="block">
               <span className="text-sm font-medium text-ink">
-                性别 <span className="text-cinnabar">*</span>
+                性别 <span className="text-accent">*</span>
               </span>
               <select
                 value={gender}
                 onChange={(e) => setGender(e.target.value as Gender | "")}
-                className="mt-1 w-full rounded-md border border-ink/20 bg-white px-3 py-2 text-sm"
+                className="field mt-2"
               >
                 <option value="">请选择性别</option>
                 <option value="MALE">男</option>
                 <option value="FEMALE">女</option>
                 <option value="UNKNOWN">其他</option>
               </select>
-              <span className="muted mt-1 block text-xs">用于计算大运顺逆</span>
+              <span className="mt-2 block text-xs text-ink-muted">用于计算大运顺逆</span>
             </label>
 
             <div>
               <span className="text-sm font-medium text-ink">
-                出生时间 <span className="text-cinnabar">*</span>
+                出生时间 <span className="text-accent">*</span>
               </span>
 
               {birthTimeMode === "PRECISE" ? (
-                <div className="mt-1 space-y-2">
+                <div className="mt-2 space-y-3">
                   <input
                     type="time"
                     value={birthTime.length > 5 ? birthTime.slice(0, 5) : birthTime}
                     onChange={(e) => handleTimeChange(e.target.value)}
-                    className="w-full rounded-md border border-ink/20 px-3 py-2 text-sm"
+                    className="field"
                   />
                   <button
                     type="button"
                     onClick={() => setBirthTimeMode("FUZZY")}
-                    className="text-xs text-ink underline underline-offset-2 hover:opacity-70"
+                    className="text-xs text-ink underline underline-offset-2 transition-opacity hover:opacity-70"
                   >
                     不清楚出生时间？点击选择时辰区间
                   </button>
                 </div>
               ) : (
-                <div className="mt-1 space-y-2">
+                <div className="mt-2 space-y-3">
                   <select
                     value={birthHourBranch}
                     onChange={(e) => setBirthHourBranch(e.target.value)}
-                    className="w-full rounded-md border border-ink/20 bg-white px-3 py-2 text-sm"
+                    className="field"
                   >
                     <option value="">请选择出生时辰区间</option>
                     {SHICHEN_RANGES.map((s) => (
@@ -318,13 +323,13 @@ export default function ProfilePage() {
                   <button
                     type="button"
                     onClick={() => setBirthTimeMode("PRECISE")}
-                    className="text-xs text-ink underline underline-offset-2 hover:opacity-70"
+                    className="text-xs text-ink underline underline-offset-2 transition-opacity hover:opacity-70"
                   >
                     我知道精确时间，返回填写
                   </button>
                 </div>
               )}
-              <span className="muted mt-1 block text-xs">
+              <span className="mt-2 block text-xs text-ink-muted">
                 {birthTimeMode === "PRECISE"
                   ? "填写出生地后自动按真太阳时排盘"
                   : "按所选时辰区间排时柱，不补造精确分钟"}
@@ -336,7 +341,7 @@ export default function ProfilePage() {
               <select
                 value={timezone}
                 onChange={(e) => setTimezone(e.target.value)}
-                className="mt-1 w-full rounded-md border border-ink/20 bg-white px-3 py-2 text-sm"
+                className="field mt-2"
               >
                 <option value="Asia/Shanghai">北京（Asia/Shanghai）</option>
                 <option value="Asia/Hong_Kong">香港（Asia/Hong_Kong）</option>
@@ -347,36 +352,26 @@ export default function ProfilePage() {
             </label>
 
             {missingRequired && (
-              <p className="rounded-md bg-[#f7efdf] px-3 py-2 text-xs text-ink">
+              <p className="border border-rule bg-canvas-soft px-3 py-2.5 text-xs leading-relaxed text-ink">
                 必填项：出生日期、出生地、性别、出生时间（精确时分或时辰区间）。
                 填写完整并保存后，方可生成运势报告。
               </p>
             )}
 
             {message && <p className="text-sm text-ink">{message}</p>}
-            {error && <p className="text-sm text-cinnabar">{error}</p>}
+            {error && <p className="text-sm text-accent">{error}</p>}
 
-            <div className="flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={save}
-                disabled={saving}
-                className="rounded-md bg-ink px-4 py-2 text-sm text-white hover:opacity-90 disabled:opacity-50"
-              >
+            <div className="flex flex-wrap gap-3 border-t border-rule pt-8">
+              <button type="button" onClick={save} disabled={saving} className="btn btn-primary">
                 {saving ? "保存中…" : "保存档案"}
               </button>
-              <button
-                type="button"
-                onClick={reset}
-                disabled={saving}
-                className="rounded-md border border-ink/20 px-4 py-2 text-sm hover:bg-ink/5 disabled:opacity-50"
-              >
+              <button type="button" onClick={reset} disabled={saving} className="btn btn-outline">
                 重新填写
               </button>
             </div>
           </div>
-        )}
-      </section>
+        </section>
+      )}
     </main>
   );
 }

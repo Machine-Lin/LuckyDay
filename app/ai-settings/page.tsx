@@ -103,25 +103,30 @@ export default function AiSettingsPage() {
   };
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
-      <header className="mb-8">
-        <h1 className="text-2xl font-semibold tracking-wide text-ink">AI 设置</h1>
-        <p className="muted mt-1 text-sm">
+    <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-14">
+      <header className="border-b border-rule pb-8">
+        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ink-muted">
+          AI Settings
+        </p>
+        <h1 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
+          AI 设置
+        </h1>
+        <p className="mt-3 text-sm text-ink-muted">
           配置 AI 解读使用的模型服务；密钥仅存服务端，不写死在代码与配置文件中
         </p>
       </header>
 
-      <section className="card p-6">
-        {loading ? (
-          <p className="muted text-sm">正在读取配置…</p>
-        ) : (
-          <div className="space-y-4">
+      {loading ? (
+        <p className="mt-8 text-sm text-ink-muted">正在读取配置…</p>
+      ) : (
+        <section className="mt-10">
+          <div className="space-y-8">
             <label className="block">
               <span className="text-sm font-medium text-ink">模型服务</span>
               <select
                 value={provider}
                 onChange={(e) => handleProviderChange(e.target.value)}
-                className="mt-1 w-full rounded-md border border-ink/20 bg-white px-3 py-2 text-sm"
+                className="field mt-2"
               >
                 {PROVIDERS.map((p) => (
                   <option key={p.value} value={p.value}>
@@ -139,9 +144,11 @@ export default function AiSettingsPage() {
                 onChange={(e) => setApiKey(e.target.value)}
                 placeholder={configured ? `已配置（${configured}），留空保持不变` : "请输入 API 密钥"}
                 autoComplete="off"
-                className="mt-1 w-full rounded-md border border-ink/20 px-3 py-2 text-sm"
+                className="field mt-2"
               />
-              {configured && <span className="muted mt-1 block text-xs">已配置密钥：{configured}</span>}
+              {configured && (
+                <span className="mt-2 block text-xs text-ink-muted">已配置密钥：{configured}</span>
+              )}
             </label>
 
             <label className="block">
@@ -151,7 +158,7 @@ export default function AiSettingsPage() {
                 value={baseUrl}
                 onChange={(e) => setBaseUrl(e.target.value)}
                 placeholder="https://api.deepseek.com"
-                className="mt-1 w-full rounded-md border border-ink/20 px-3 py-2 text-sm"
+                className="field mt-2"
               />
             </label>
 
@@ -162,7 +169,7 @@ export default function AiSettingsPage() {
                 value={modelName}
                 onChange={(e) => setModelName(e.target.value)}
                 placeholder="deepseek-chat"
-                className="mt-1 w-full rounded-md border border-ink/20 px-3 py-2 text-sm"
+                className="field mt-2"
               />
             </label>
 
@@ -174,24 +181,20 @@ export default function AiSettingsPage() {
                 max={120000}
                 value={timeoutMs}
                 onChange={(e) => setTimeoutMs(e.target.value)}
-                className="mt-1 w-full rounded-md border border-ink/20 px-3 py-2 text-sm"
+                className="field mt-2"
               />
             </label>
 
-            <div className="flex items-center gap-3 pt-2">
-              <button
-                onClick={save}
-                disabled={saving}
-                className="rounded-md bg-ink px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
-              >
+            <div className="flex flex-wrap items-center gap-4 border-t border-rule pt-8">
+              <button onClick={save} disabled={saving} className="btn btn-primary">
                 {saving ? "保存中…" : "保存"}
               </button>
-              {message && <span className="text-sm text-green-700">{message}</span>}
-              {error && <span className="text-sm text-cinnabar">{error}</span>}
+              {message && <span className="text-sm text-ink">{message}</span>}
+              {error && <span className="text-sm text-accent">{error}</span>}
             </div>
           </div>
-        )}
-      </section>
+        </section>
+      )}
     </main>
   );
 }

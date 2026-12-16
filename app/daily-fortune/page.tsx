@@ -135,45 +135,46 @@ export default function DailyFortunePage() {
 
   if (phase === "report" && report) {
     return (
-      <main className="mx-auto max-w-3xl px-4 py-8">
+      <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-14">
         <ReportView kind="daily" data={report} />
       </main>
     );
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
-      <header className="mb-8">
-        <h1 className="text-2xl font-semibold tracking-wide text-ink">每日运势起卦</h1>
-        <p className="muted mt-1 text-sm">
+    <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-14">
+      <header className="border-b border-rule pb-8">
+        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ink-muted">
+          Daily Fortune
+        </p>
+        <h1 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
+          每日运势起卦
+        </h1>
+        <p className="mt-3 text-sm text-ink-muted">
           六次投币 → 确认卦象 → 当天第一卦锁定为今日运势
         </p>
       </header>
 
       {phase === "loading" ? (
-        <section className="card p-6">
-          <p className="muted text-sm">正在读取起卦状态…</p>
-        </section>
+        <p className="mt-8 text-sm text-ink-muted">正在读取起卦状态…</p>
       ) : phase === "exists" ? (
-        <section className="card p-6">
-          <h2 className="text-lg font-medium text-ink">今日运势已生成并锁定</h2>
-          <p className="muted mt-2 text-sm">当天第一卦已锁定，之后的起卦不改变该报告。</p>
-          <button
-            type="button"
-            onClick={() => setPhase("report")}
-            className="mt-4 rounded-md bg-ink px-4 py-2 text-sm text-white hover:opacity-90"
-          >
+        <section className="mt-10 border-b border-rule pb-10">
+          <h2 className="font-display text-base font-semibold text-ink">今日运势已生成并锁定</h2>
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-muted">
+            当天第一卦已锁定，之后的起卦不改变该报告。
+          </p>
+          <button type="button" onClick={() => setPhase("report")} className="btn btn-primary mt-8">
             查看今日报告
           </button>
         </section>
       ) : phase === "ready" ? (
-        <section className="card p-6">
-          <h2 className="text-lg font-medium text-ink">开始每日运势起卦</h2>
-          <p className="muted mt-2 text-sm">
+        <section className="mt-10 border-b border-rule pb-10">
+          <h2 className="font-display text-base font-semibold text-ink">开始每日运势起卦</h2>
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-muted">
             六次投币自下而上成卦，确认后当天第一卦即锁定为今日运势报告。
           </p>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 text-sm">
+          <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+            <label className="flex items-center gap-2 text-ink">
               <input
                 type="radio"
                 checked={mode === "RANDOM"}
@@ -181,7 +182,7 @@ export default function DailyFortunePage() {
               />
               随机投币
             </label>
-            <label className="flex items-center gap-2 text-sm">
+            <label className="flex items-center gap-2 text-ink">
               <input
                 type="radio"
                 checked={mode === "MANUAL"}
@@ -190,57 +191,57 @@ export default function DailyFortunePage() {
               手动投币
             </label>
           </div>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={begin}
-              className="rounded-md bg-ink px-4 py-2 text-sm text-white hover:opacity-90"
-            >
-              {draftProgress > 0 ? `继续上次起卦（已投 ${draftProgress}/6）` : "开始每日运势起卦"}
-            </button>
-          </div>
+          <button type="button" onClick={begin} className="btn btn-primary mt-8">
+            {draftProgress > 0 ? `继续上次起卦（已投 ${draftProgress}/6）` : "开始每日运势起卦"}
+          </button>
         </section>
       ) : (
-        <section className="card p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-medium text-ink">起卦中</h2>
-            <span className="muted text-sm">
+        <section className="mt-10">
+          <div className="flex items-center justify-between gap-4 border-b border-rule pb-4">
+            <h2 className="font-display text-base font-semibold text-ink">起卦中</h2>
+            <span className="text-sm text-ink-muted">
               已投 {doneCount}/6 {mode === "MANUAL" ? "（手动）" : "（随机）"}
             </span>
           </div>
 
-          <HexagramCasting flips={flips} mode={mode} disabled={phase === "confirming"} onFlip={onFlip} onRetry={onRetry} />
+          <HexagramCasting
+            flips={flips}
+            mode={mode}
+            disabled={phase === "confirming"}
+            onFlip={onFlip}
+            onRetry={onRetry}
+          />
 
           {complete && (
             <button
               type="button"
               onClick={() => setConfirmOpen(true)}
               disabled={phase === "confirming"}
-              className="mt-4 w-full rounded-md bg-cinnabar px-4 py-2 text-sm text-white hover:opacity-90 disabled:opacity-50"
+              className="btn btn-primary mt-6 w-full"
             >
-              确认卦象
+              {phase === "confirming" ? "生成中…" : "确认卦象"}
             </button>
           )}
         </section>
       )}
 
-      {error && <p className="mt-4 px-1 text-sm text-cinnabar">{error}</p>}
+      {error && <p className="mt-6 text-sm text-accent">{error}</p>}
 
       {confirmOpen && session && (
-        <div className="fixed inset-0 z-10 flex items-center justify-center bg-black/30 px-4">
-          <div className="card w-full max-w-md p-6">
-            <h3 className="text-lg font-medium text-ink">卦象确认</h3>
-            <dl className="mt-4 space-y-2 text-sm">
-              <div className="flex justify-between">
-                <dt className="muted">本卦</dt>
+        <div className="fixed inset-0 z-10 flex items-center justify-center bg-night/40 px-4">
+          <div className="w-full max-w-md border border-rule bg-canvas p-6">
+            <h3 className="font-display text-base font-semibold text-ink">卦象确认</h3>
+            <dl className="mt-5 divide-y divide-rule text-sm">
+              <div className="flex justify-between py-2.5">
+                <dt className="text-ink-muted">本卦</dt>
                 <dd className="font-medium text-ink">{session.originalHexagram ?? "—"}</dd>
               </div>
-              <div className="flex justify-between">
-                <dt className="muted">变卦</dt>
+              <div className="flex justify-between py-2.5">
+                <dt className="text-ink-muted">变卦</dt>
                 <dd className="font-medium text-ink">{session.changedHexagram ?? "—"}</dd>
               </div>
-              <div className="flex justify-between">
-                <dt className="muted">动爻</dt>
+              <div className="flex justify-between py-2.5">
+                <dt className="text-ink-muted">动爻</dt>
                 <dd className="font-medium text-ink">
                   {session.movingLines && session.movingLines.length > 0
                     ? session.movingLines.map((n) => `第${n}爻`).join("、")
@@ -248,18 +249,18 @@ export default function DailyFortunePage() {
                 </dd>
               </div>
             </dl>
-            <p className="muted mt-4 text-xs leading-relaxed">
+            <p className="mt-4 text-xs leading-relaxed text-ink-muted">
               确认后当天第一卦即锁定为今日运势报告，且不可替换。
             </p>
-            <p className="muted mt-2 text-xs leading-relaxed">
+            <p className="mt-2 text-xs leading-relaxed text-ink-muted">
               隐私说明：生成白话解读时，脱敏后的结构化内容会发送至云端 AI，离开设备后仅用于本次解读。
             </p>
-            <div className="mt-5 flex gap-3">
+            <div className="mt-6 flex gap-3">
               <button
                 type="button"
                 onClick={() => setConfirmOpen(false)}
                 disabled={phase === "confirming"}
-                className="flex-1 rounded-md border border-ink/20 px-4 py-2 text-sm hover:bg-ink/5"
+                className="btn btn-outline flex-1"
               >
                 返回
               </button>
@@ -267,7 +268,7 @@ export default function DailyFortunePage() {
                 type="button"
                 onClick={confirm}
                 disabled={phase === "confirming"}
-                className="flex-1 rounded-md bg-cinnabar px-4 py-2 text-sm text-white hover:opacity-90 disabled:opacity-50"
+                className="btn btn-primary flex-1"
               >
                 {phase === "confirming" ? "生成中…" : "确认并生成报告"}
               </button>

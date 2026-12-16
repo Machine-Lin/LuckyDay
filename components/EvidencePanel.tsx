@@ -14,11 +14,8 @@ export default function EvidencePanel({
   children: React.ReactNode;
 }) {
   return (
-    <details
-      className="group rounded-lg border border-ink/10 bg-white"
-      open={defaultOpen}
-    >
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
+    <details className="group border-y border-rule" open={defaultOpen}>
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-4 text-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
         <span>{title}</span>
         <svg
           width="16"
@@ -26,7 +23,7 @@ export default function EvidencePanel({
           viewBox="0 0 16 16"
           fill="none"
           aria-hidden="true"
-          className="shrink-0 text-ink/40 transition-transform group-open:rotate-180"
+          className="shrink-0 text-ink-muted transition-transform group-open:rotate-180"
         >
           <path
             d="M4 6l4 4 4-4"
@@ -37,7 +34,7 @@ export default function EvidencePanel({
           />
         </svg>
       </summary>
-      <div className="border-t border-ink/10 px-4 py-4 text-sm">{children}</div>
+      <div className="border-t border-rule py-4 text-sm">{children}</div>
     </details>
   );
 }

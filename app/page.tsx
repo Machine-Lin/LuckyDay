@@ -51,78 +51,79 @@ export default function HomePage() {
       : null);
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
-      <header className="mb-8">
-        <h1 className="text-2xl font-semibold tracking-wide text-ink">今日运势</h1>
-        <p className="muted mt-1 text-sm">以当天第一卦生成并锁定每日运势报告</p>
+    <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-14">
+      <header className="border-b border-rule pb-8">
+        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ink-muted">
+          Daily Fortune
+        </p>
+        <h1 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
+          今日运势
+        </h1>
+        <p className="mt-3 text-sm text-ink-muted">
+          以当天第一卦生成并锁定每日运势报告
+        </p>
       </header>
 
       {loading ? (
-        <section className="card p-6">
-          <p className="muted text-sm">正在读取今日运势…</p>
-        </section>
+        <p className="mt-8 text-sm text-ink-muted">正在读取今日运势…</p>
       ) : error ? (
-        <section className="card p-6">
-          <p className="text-sm text-cinnabar">{error}</p>
-        </section>
+        <p className="mt-8 text-sm text-accent">{error}</p>
       ) : report ? (
-        <>
-          <section className="card p-6">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-medium text-ink">今日运势已生成</h2>
-              <span className="rounded-full border border-ink/10 px-2 py-0.5 text-xs muted">
-                {report.fortuneDate}
-              </span>
+        <section className="mt-10 border-b border-rule pb-10">
+          <div className="flex items-start justify-between gap-6">
+            <h2 className="font-display text-base font-semibold text-ink">今日运势已生成</h2>
+            <span className="shrink-0 border border-rule px-2.5 py-1 text-xs font-medium text-ink-muted">
+              {report.fortuneDate}
+            </span>
+          </div>
+          {overall && (
+            <div className="mt-6">
+              <p className="font-display text-2xl font-semibold tracking-tight text-ink">
+                {overall.state}
+              </p>
+              {overall.conclusion ? (
+                <p className="mt-3 max-w-xl font-serif text-base leading-relaxed text-ink-soft">
+                  {overall.conclusion}
+                </p>
+              ) : null}
+              {report.isDegraded ? (
+                <p className="mt-4 flex items-center gap-2 text-xs font-medium text-accent">
+                  <span className="h-1.5 w-1.5 bg-accent" aria-hidden />
+                  已使用本地模板解读（AI 不可用降级）
+                </p>
+              ) : null}
             </div>
-            {overall && (
-              <div className="mt-4">
-                <p className="text-base font-medium text-ink">{overall.state}</p>
-                {overall.conclusion ? <p className="muted mt-2 text-sm">{overall.conclusion}</p> : null}
-                {report.isDegraded ? (
-                  <p className="mt-3 text-xs text-cinnabar">已使用本地模板解读（AI 不可用降级）</p>
-                ) : null}
-              </div>
-            )}
-            <div className="mt-4 flex flex-wrap gap-3">
-              <Link
-                href={`/report?type=daily&date=${report.fortuneDate}`}
-                className="rounded-md bg-ink px-4 py-2 text-sm text-white hover:opacity-90"
-              >
-                查看完整报告
-              </Link>
-              <Link
-                href="/divination"
-                className="rounded-md border border-ink/20 px-4 py-2 text-sm hover:bg-ink/5"
-              >
-                发起专项占卜
-              </Link>
-            </div>
-          </section>
-        </>
+          )}
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link
+              href={`/report?type=daily&date=${report.fortuneDate}`}
+              className="btn btn-primary"
+            >
+              查看完整报告
+            </Link>
+            <Link href="/divination" className="btn btn-outline">
+              发起专项占卜
+            </Link>
+          </div>
+        </section>
       ) : (
-        <section className="card p-6">
-          <h2 className="text-lg font-medium text-ink">今天还没有每日运势</h2>
-          <p className="muted mt-2 text-sm">
+        <section className="mt-10 border-b border-rule pb-10">
+          <h2 className="font-display text-base font-semibold text-ink">今天还没有每日运势</h2>
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-muted">
             完成六次投币起卦，生成并锁定今天的每日运势报告。
           </p>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <Link
-              href="/daily-fortune"
-              className="rounded-md bg-ink px-4 py-2 text-sm text-white hover:opacity-90"
-            >
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href="/daily-fortune" className="btn btn-primary">
               开始每日运势起卦
             </Link>
-            <Link
-              href="/divination"
-              className="rounded-md border border-ink/20 px-4 py-2 text-sm hover:bg-ink/5"
-            >
+            <Link href="/divination" className="btn btn-outline">
               发起专项占卜
             </Link>
           </div>
         </section>
       )}
 
-      <p className="muted mt-6 px-1 text-xs leading-relaxed">
+      <p className="mt-8 max-w-xl text-xs leading-relaxed text-ink-muted">
         隐私说明：个人档案、起卦记录与历史报告默认保存在本地设备；仅当生成白话解读时，脱敏后的结构化内容（卦象、规则结论、典籍依据）会发送至云端 AI，离开设备后仅用于本次解读。
       </p>
     </main>

@@ -48,36 +48,30 @@ function ReportBody() {
 
   if (loading) {
     return (
-      <main className="mx-auto max-w-3xl px-4 py-8">
-        <section className="card p-6">
-          <p className="muted text-sm">正在读取报告…</p>
-        </section>
+      <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-14">
+        <p className="text-sm text-ink-muted">正在读取报告…</p>
       </main>
     );
   }
 
   if (error) {
     return (
-      <main className="mx-auto max-w-3xl px-4 py-8">
-        <section className="card p-6">
-          <p className="text-sm text-cinnabar">{error}</p>
-        </section>
+      <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-14">
+        <p className="text-sm text-accent">{error}</p>
       </main>
     );
   }
 
   if (!view) {
     return (
-      <main className="mx-auto max-w-3xl px-4 py-8">
-        <section className="card p-6">
-          <p className="muted text-sm">未找到对应报告，可能已被清除或参数无效。</p>
-        </section>
+      <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-14">
+        <p className="text-sm text-ink-muted">未找到对应报告，可能已被清除或参数无效。</p>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
+    <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-14">
       <ReportView kind={view.kind} data={view.data} />
     </main>
   );
@@ -85,7 +79,7 @@ function ReportBody() {
 
 export default function ReportPage() {
   return (
-    <Suspense fallback={<p className="p-8 text-sm muted">加载中…</p>}>
+    <Suspense fallback={<p className="p-8 text-sm text-ink-muted">加载中…</p>}>
       <ReportBody />
     </Suspense>
   );

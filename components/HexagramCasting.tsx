@@ -21,26 +21,21 @@ export default function HexagramCasting({
   onRetry: (index: number) => void;
 }) {
   return (
-    <ol className="space-y-2">
+    <ol className="divide-y divide-rule border-y border-rule">
       {flips.map((flip, i) => {
         const index = i + 1;
         return (
-          <li
-            key={index}
-            className="flex min-h-12 items-center justify-between gap-3 rounded-md border border-ink/10 bg-white px-3 py-2"
-          >
+          <li key={index} className="flex min-h-12 items-center justify-between gap-3 py-3">
             <span className="text-sm text-ink">
               第 {index} 爻
-              <span className="muted ml-1 text-xs">自下而上</span>
+              <span className="ml-1 text-xs text-ink-muted">自下而上</span>
             </span>
             {flip ? (
               <div className="flex items-center gap-3">
                 <span className="text-sm text-ink">
                   {flip.yinYang === "YANG" ? "阳爻（—）" : "阴爻（--）"}
-                  {flip.moving ? (
-                    <span className="ml-1 text-cinnabar">动爻</span>
-                  ) : null}
-                  <span className="muted ml-1 text-xs">
+                  {flip.moving ? <span className="ml-1 text-accent">动爻</span> : null}
+                  <span className="ml-1 text-xs text-ink-muted">
                     {flip.side === "HEADS" ? "多数正" : "多数反"}
                   </span>
                 </span>
@@ -48,7 +43,7 @@ export default function HexagramCasting({
                   <button
                     type="button"
                     onClick={() => onRetry(index)}
-                    className="rounded-md border border-ink/20 px-2 py-1 text-xs hover:bg-ink/5"
+                    className="btn btn-outline px-2.5 py-1 text-xs"
                   >
                     重投
                   </button>

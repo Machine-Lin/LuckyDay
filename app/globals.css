@@ -1,12 +1,25 @@
 @import "tailwindcss";
 
-/* Tailwind v4 主题注册：自定义色须在此声明，才会生成 bg-ink / text-cinnabar 等工具类 */
+/* Tailwind v4 主题注册：编辑式极简 / 瑞士排版色板（米白底、近黑墨色、深红仅作状态反馈） */
 @theme {
-  /* 素雅、稳重的中式色调（《需求规格说明书》§4.2：米白、墨色、朱砂点缀） */
-  --color-paper: #faf7f0;
-  --color-ink: #2b2b2b;
-  --color-cinnabar: #a33b2e;
-  --color-gold: #b08d57;
+  --color-canvas: #f3f1ea;
+  --color-canvas-soft: #eae8e2;
+  --color-ink: #000000;
+  --color-ink-soft: #323232;
+  --color-ink-muted: #4b4b4b;
+  --color-night: #141412;
+  --color-night-text: #fcfcfd;
+  --color-accent: #c8102e;
+  --color-rule: #d4d2cc;
+
+  --font-sans:
+    var(--font-host-grotesk), "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    system-ui, sans-serif;
+  --font-display:
+    var(--font-host-grotesk), "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    system-ui, sans-serif;
+  --font-serif:
+    var(--font-eb-garamond), "Songti SC", "Noto Serif SC", "SimSun", serif;
 }
 
 html {
@@ -14,30 +27,106 @@ html {
 }
 
 body {
-  background: var(--color-paper);
+  background: var(--color-canvas);
   color: var(--color-ink);
-  font-family:
-    "PingFang SC",
-    "Hiragino Sans GB",
-    "Microsoft YaHei",
-    system-ui,
-    -apple-system,
-    sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* 吉凶结论不以单一刺眼颜色渲染（§4.2） */
-.muted {
-  color: #6b6b6b;
+::selection {
+  background: var(--color-night);
+  color: var(--color-night-text);
 }
 
-.card {
-  background: #fff;
-  border: 1px solid #e8e2d6;
-  border-radius: 0.75rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+input[type="radio"],
+input[type="checkbox"] {
+  accent-color: var(--color-ink);
 }
 
-/* 投币轻量动效（§4.1：硬币翻转/落定） */
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 0;
+    padding: 0.625rem 1.25rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    background: var(--color-night);
+    border-color: var(--color-night);
+    color: var(--color-night-text);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: #2b2b27;
+    border-color: #2b2b27;
+  }
+  .btn-primary:active:not(:disabled) {
+    background: #000000;
+    border-color: #000000;
+  }
+
+  .btn-outline {
+    background: transparent;
+    border-color: var(--color-rule);
+    color: var(--color-ink);
+  }
+  .btn-outline:hover:not(:disabled) {
+    border-color: var(--color-ink);
+  }
+  .btn-outline:active:not(:disabled) {
+    background: var(--color-canvas-soft);
+  }
+
+  .field {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--color-rule);
+    border-radius: 0;
+    background: transparent;
+    padding: 0.625rem 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.375rem;
+    color: var(--color-ink);
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease;
+  }
+  .field::placeholder {
+    color: var(--color-ink-muted);
+  }
+  .field:hover {
+    border-color: var(--color-ink-muted);
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--color-ink);
+  }
+}
+
+/* 投币轻量动效：硬币翻转/落定 */
 .coin {
   display: inline-flex;
   align-items: center;
