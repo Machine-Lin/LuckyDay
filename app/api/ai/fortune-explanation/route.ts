@@ -10,6 +10,7 @@ import {
   type AiRelaySuccessData,
 } from "@/lib/ai-relay";
 import { getAiConfig } from "@/lib/ai-config";
+import { checkRateLimit, getClientKey, pruneRateLimits } from "@/lib/rate-limit";
 
 /**
  * H1：提交 AI 白话解读任务（《接口设计文档》§4.1.1）
@@ -18,8 +19,43 @@ import { getAiConfig } from "@/lib/ai-config";
  * 服务端职责：保护 AI API 密钥（NFR-07，仅读服务端 env）→ 调用云端模型（30s 超时）
  * → 校验输出（10006 格式 / 10007 结论冲突）→ 降级错误码映射（§2.2）。
  * 幂等：同 request_id 已完成返回 10002；执行中返回 10003；H2 可查询状态（FR-607/FR-608）。
+ *
+ * 部署保护：可选鉴权（AI_RELAY_TOKEN 命中才放行）+ 按客户端限流（防白嫖额度）。
  */
+
+/** 常量时间比较（避免时序侧信道；长度不同直接拒绝） */
+function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 export async function POST(req: Request) {
+  // 0. 鉴权（可选）：部署时配置了 AI_RELAY_TOKEN 则必须携带匹配的 x-relay-token
+  const relayToken = process.env.AI_RELAY_TOKEN;
+  if (relayToken) {
+    const provided = req.headers.get("x-relay-token") ?? "";
+    if (!safeEqual(provided, relayToken)) {
+      return NextResponse.json(
+        { code: 10012, message: "unauthorized", data: null },
+        { status: 403 },
+      );
+    }
+  }
+
+  // 0.1 限流：按客户端来源限流，防止公开中转接口被白嫖 AI 额度（429）
+  pruneRateLimits();
+  const rl = checkRateLimit(getClientKey(req));
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { code: 10011, message: `rate limited, retry after ${rl.retryAfterSec}s`, data: null },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } },
+    );
+  }
+
   // 1. 解析并校验参数（10001）
   let relayReq;
   try {

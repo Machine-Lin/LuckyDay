@@ -75,7 +75,7 @@ function inferProvider(baseUrl: string): AiProvider {
 /** 内存中的运行时配置（模块单例；进程重启后从磁盘恢复） */
 let runtime: AiRuntimeConfig | null = null;
 
-/** 环境变量回退（密钥默认留空，需运行时配置或部署注入） */
+/** 环境变量回退（部署注入的内部密钥；默认留空，需运行时配置或部署注入） */
 function envFallback(): AiRuntimeConfig {
   const baseUrl = process.env.AI_API_BASE_URL ?? "https://api.deepseek.com";
   const modelName = process.env.AI_MODEL_NAME ?? "deepseek-chat";
@@ -88,17 +88,29 @@ function envFallback(): AiRuntimeConfig {
   };
 }
 
-/** 读取当前生效配置（运行时 > 环境变量） */
+/**
+ * 读取当前生效配置：用户运行时配置优先，但用户未配置密钥（留空）时回退到部署注入的
+ * 内部密钥（AI_API_KEY）。即：内部密钥仅在用户没有自配置密钥时生效，用户自配置后内部密钥停止调用。
+ */
 export function getAiConfig(): AiRuntimeConfig {
-  return runtime ? { ...runtime } : envFallback();
+  const env = envFallback();
+  if (!runtime) return env;
+  return {
+    provider: runtime.provider,
+    apiKey: runtime.apiKey || env.apiKey,
+    baseUrl: runtime.baseUrl,
+    modelName: runtime.modelName,
+    timeoutMs: runtime.timeoutMs,
+  };
 }
 
 /** 运行时覆盖配置（apiKey/baseUrl/modelName 留空则保留现有值），返回生效配置 */
 export function setAiConfig(patch: Partial<AiRuntimeConfig>): AiRuntimeConfig {
   const current = getAiConfig();
+  const prevKey = runtime?.apiKey ?? "";
   runtime = {
     provider: patch.provider ?? current.provider,
-    apiKey: patch.apiKey !== undefined && patch.apiKey !== "" ? patch.apiKey : current.apiKey,
+    apiKey: patch.apiKey !== undefined && patch.apiKey !== "" ? patch.apiKey : prevKey,
     baseUrl: patch.baseUrl !== undefined && patch.baseUrl !== "" ? patch.baseUrl : current.baseUrl,
     modelName: patch.modelName !== undefined && patch.modelName !== "" ? patch.modelName : current.modelName,
     timeoutMs: patch.timeoutMs ?? current.timeoutMs,

@@ -28,7 +28,12 @@ export function createHttpRelay(): AiRelayClient {
     async post(body) {
       const res = await fetch("/api/ai/fortune-explanation", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(process.env.NEXT_PUBLIC_AI_RELAY_TOKEN
+            ? { "x-relay-token": process.env.NEXT_PUBLIC_AI_RELAY_TOKEN }
+            : {}),
+        },
         body: JSON.stringify(body),
       });
       return (await res.json()) as RelayResponse;
