@@ -1,0 +1,104 @@
+﻿node.exe : [33m(!) Your Vite config uses features that are unsupported by `con
+figLoader: 'native'`, which is planned to become the default in a future major 
+version of Vite:
+所在位置 行:1 字符: 1
++ & "D:\Nodejs/node.exe" "D:\Nodejs/node_modules/npm/bin/npx-cli.js" vi ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([33m(!) Your V...ersion of Vite: 
+   :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:4:1). Use a `.mjs
+` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+
+ RUN  v5.1.2 C:/Users/LinZiyang/IdeaProjects/LuckyDay
+
+ 鉂?domain/bazi/bazi.test.ts (7 tests | 6 failed) 27ms
+   鉂?calcBazi锛堝叓瀛楁帓鐩橈級 (7)
+     脳 瀹屾暣鍑虹敓淇℃伅 鈫?鍥涙煴榻愬叏 19ms
+     脳 缂哄皯鍑虹敓鏃惰景 鈫?鏃舵煴涓嶆帓锛屼笉琛ラ€狅紙FR-104/FR-506锛?1ms
+     脳 缂哄皯鎬у埆 鈫?涓嶈绠楀ぇ杩愶紙FR-103锛?1ms
+     脳 鎬у埆+鏃惰景榻愬叏 鈫?璁＄畻澶ц繍 1ms
+     脳 纭畾鎬э細鍚屼竴妗ｆ涓ゆ缁撴灉涓€鑷?1ms
+     脳 鏃ヤ富涓庝簲琛屽垎甯冩纭紙鏃ユ煴涓哄熀鍑嗭級 1ms
+
+鈳幆鈳幆鈳幆鈳?Failed Tests 6 鈳幆鈳幆鈳幆鈳?
+ FAIL  domain/bazi/bazi.test.ts > calcBazi锛堝叓瀛楁帓鐩橈級 > 瀹屾暣鍑虹敓淇℃伅 鈫?鍥涙煴榻愬叏
+ReferenceError: STEM_ELEMENT is not defined
+ 鉂?calcBazi domain/bazi/index.ts:111:39
+    109|     fiveElements[el] = (fiveElements[el] ?? 0) + 1;
+    110|   };
+    111|   for (const s of stems) countElement(STEM_ELEMENT[s as Stem]);
+       |                                       ^
+    112|   for (const b of allBranches) countElement(BRANCH_ELEMENT[b as Branch
+鈥?    113|
+ 鉂?domain/bazi/bazi.test.ts:18:15
+
+鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆[1/6]鈳?
+ FAIL  domain/bazi/bazi.test.ts > calcBazi锛堝叓瀛楁帓鐩橈級 > 缂哄皯鍑虹敓鏃惰景 鈫?鏃舵煴涓嶆帓锛屼笉琛ラ€狅
+紙FR-104/FR-506锛?ReferenceError: STEM_ELEMENT is not defined
+ 鉂?calcBazi domain/bazi/index.ts:111:39
+    109|     fiveElements[el] = (fiveElements[el] ?? 0) + 1;
+    110|   };
+    111|   for (const s of stems) countElement(STEM_ELEMENT[s as Stem]);
+       |                                       ^
+    112|   for (const b of allBranches) countElement(BRANCH_ELEMENT[b as Branch
+鈥?    113|
+ 鉂?domain/bazi/bazi.test.ts:37:15
+
+鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆[2/6]鈳?
+ FAIL  domain/bazi/bazi.test.ts > calcBazi锛堝叓瀛楁帓鐩橈級 > 缂哄皯鎬у埆 鈫?涓嶈绠楀ぇ杩愶紙FR-103锛
+?ReferenceError: STEM_ELEMENT is not defined
+ 鉂?calcBazi domain/bazi/index.ts:111:39
+    109|     fiveElements[el] = (fiveElements[el] ?? 0) + 1;
+    110|   };
+    111|   for (const s of stems) countElement(STEM_ELEMENT[s as Stem]);
+       |                                       ^
+    112|   for (const b of allBranches) countElement(BRANCH_ELEMENT[b as Branch
+鈥?    113|
+ 鉂?domain/bazi/bazi.test.ts:46:15
+
+鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆[3/6]鈳?
+ FAIL  domain/bazi/bazi.test.ts > calcBazi锛堝叓瀛楁帓鐩橈級 > 鎬у埆+鏃惰景榻愬叏 鈫?璁＄畻澶ц繍
+ReferenceError: STEM_ELEMENT is not defined
+ 鉂?calcBazi domain/bazi/index.ts:111:39
+    109|     fiveElements[el] = (fiveElements[el] ?? 0) + 1;
+    110|   };
+    111|   for (const s of stems) countElement(STEM_ELEMENT[s as Stem]);
+       |                                       ^
+    112|   for (const b of allBranches) countElement(BRANCH_ELEMENT[b as Branch
+鈥?    113|
+ 鉂?domain/bazi/bazi.test.ts:52:15
+
+鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆[4/6]鈳?
+ FAIL  domain/bazi/bazi.test.ts > calcBazi锛堝叓瀛楁帓鐩橈級 > 纭畾鎬э細鍚屼竴妗ｆ涓ゆ缁撴灉涓€鑷?Ref
+erenceError: STEM_ELEMENT is not defined
+ 鉂?calcBazi domain/bazi/index.ts:111:39
+    109|     fiveElements[el] = (fiveElements[el] ?? 0) + 1;
+    110|   };
+    111|   for (const s of stems) countElement(STEM_ELEMENT[s as Stem]);
+       |                                       ^
+    112|   for (const b of allBranches) countElement(BRANCH_ELEMENT[b as Branch
+鈥?    113|
+ 鉂?domain/bazi/bazi.test.ts:67:12
+
+鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆[5/6]鈳?
+ FAIL  domain/bazi/bazi.test.ts > calcBazi锛堝叓瀛楁帓鐩橈級 > 鏃ヤ富涓庝簲琛屽垎甯冩纭紙鏃ユ煴涓哄熀鍑嗭級
+ReferenceError: STEM_ELEMENT is not defined
+ 鉂?calcBazi domain/bazi/index.ts:111:39
+    109|     fiveElements[el] = (fiveElements[el] ?? 0) + 1;
+    110|   };
+    111|   for (const s of stems) countElement(STEM_ELEMENT[s as Stem]);
+       |                                       ^
+    112|   for (const b of allBranches) countElement(BRANCH_ELEMENT[b as Branch
+鈥?    113|
+ 鉂?domain/bazi/bazi.test.ts:71:15
+
+鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆[6/6]鈳?
+
+ Test Files  1 failed (1)
+      Tests  6 failed | 1 passed (7)
+   Start at  15:30:52
+   Duration  385ms (import 50%, tests 24%, transform 18%, worker 7%)
+

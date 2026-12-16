@@ -1,0 +1,382 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { getDbClient } from "@/lib/db";
+import type { BirthTimeMode, Gender } from "@/lib/db";
+import { LOCAL_USER_ID, getBeijingToday } from "@/lib/client";
+import { resetDailyFortune } from "@/services/fortune-service";
+import { SHICHEN_RANGES } from "@/domain/calendar/ganzhi";
+import { CITIES, findCity } from "@/domain/bazi/cities";
+import { computeSolarTime, getTimezoneMeridian } from "@/domain/bazi/solar-time";
+
+const DEFAULT_TIMEZONE = "Asia/Shanghai";
+const OTHER_PLACE = "__OTHER__";
+
+/**
+ * 个人档案页（《需求规格说明书》§2.4.1）
+ * 出生信息表单、档案版本（FR-101~FR-105）。
+ * 必填项：出生日期 + 出生时间 + 性别 + 出生地（用户最新口径）。
+ * - 出生时间支持两种输入：精确时分（默认）/ 模糊时辰区间（隐藏式，点击「不清楚」展开）；
+ * - 出生地选择城市后自动由经度 + 时区中央经线 + 均时差生成真太阳时；
+ * - 性别必填，缺失不计算顺逆大运（FR-103）；
+ * - 缺时辰不补造时柱、缺日期不进行八字计算（FR-104）。
+ */
+export default function ProfilePage() {
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const [birthDate, setBirthDate] = useState("");
+  const [birthTime, setBirthTime] = useState(""); // 精确模式：HH:mm:ss
+  const [birthTimeMode, setBirthTimeMode] = useState<BirthTimeMode>("PRECISE");
+  const [birthHourBranch, setBirthHourBranch] = useState(""); // 模糊模式：时辰地支
+  const [birthPlace, setBirthPlace] = useState(""); // 城市名或自定义文本
+  const [isCustomPlace, setIsCustomPlace] = useState(false); // 是否「其他（手动填写）」
+  const [timezone, setTimezone] = useState(DEFAULT_TIMEZONE);
+  const [gender, setGender] = useState<Gender | "">("");
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const client = await getDbClient();
+        const row = await client.repositories.user.getProfile(LOCAL_USER_ID);
+        if (active && row) {
+          setBirthDate(row.birth_date ?? "");
+          setBirthTime(row.birth_time ?? "");
+          setBirthTimeMode(row.birth_time_mode ?? "PRECISE");
+          setBirthHourBranch(row.birth_hour_branch ?? "");
+          setTimezone(row.timezone ?? DEFAULT_TIMEZONE);
+          setGender(row.gender ?? "");
+          const place = row.birth_place ?? "";
+          setBirthPlace(place);
+          setIsCustomPlace(!!place && !findCity(place));
+        }
+      } catch (e) {
+        if (active) setError(e instanceof Error ? e.message : "读取档案失败");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // 出生地选择器当前值（「其他」时用占位值，实际文本存 birthPlace）
+  const placeSelectValue = isCustomPlace ? OTHER_PLACE : birthPlace;
+  const selectedCity = isCustomPlace ? undefined : findCity(birthPlace);
+
+  // 精确模式 + 已选城市 + 日期/时间齐全时，实时预览真太阳时
+  const previewSolarTime =
+    birthTimeMode === "PRECISE" && birthDate && birthTime && selectedCity
+      ? computeSolarTime({
+          birthDate,
+          birthTime,
+          longitude: selectedCity.longitude,
+          timezoneMeridian: getTimezoneMeridian(timezone),
+        })
+      : null;
+
+  const handlePlaceSelect = (value: string) => {
+    if (value === OTHER_PLACE) {
+      setIsCustomPlace(true);
+      setBirthPlace("");
+    } else {
+      setIsCustomPlace(false);
+      setBirthPlace(value);
+    }
+  };
+
+  const handleTimeChange = (value: string) => {
+    if (!value) {
+      setBirthTime("");
+      return;
+    }
+    // 统一存为 HH:mm:ss
+    setBirthTime(value.length === 5 ? `${value}:00` : value);
+  };
+
+  const save = async () => {
+    setMessage(null);
+    setError(null);
+
+    const isFuzzy = birthTimeMode === "FUZZY";
+
+    // 必填项校验：出生日期 + 出生地 + 性别（用户最新口径）
+    if (!birthDate || !birthPlace || gender === "") {
+      setError("请填写出生日期、出生地与性别（必填项）后再保存");
+      return;
+    }
+    if (isFuzzy) {
+      if (!birthHourBranch) {
+        setError("请选择出生时辰区间");
+        return;
+      }
+    } else if (!birthTime) {
+      setError("请填写出生时间，或点击「不清楚出生时间」选择时辰区间");
+      return;
+    }
+
+    const city = isCustomPlace ? undefined : findCity(birthPlace);
+    const solarTime =
+      !isFuzzy && birthTime && city
+        ? computeSolarTime({
+            birthDate,
+            birthTime,
+            longitude: city.longitude,
+            timezoneMeridian: getTimezoneMeridian(timezone),
+          }).solarTime
+        : null;
+
+    setSaving(true);
+    try {
+      const client = await getDbClient();
+      const existing = await client.repositories.user.getProfile(LOCAL_USER_ID);
+      const profile = {
+        birth_date: birthDate || null,
+        birth_time: isFuzzy ? null : birthTime || null,
+        birth_time_mode: birthTimeMode,
+        birth_hour_branch: isFuzzy ? birthHourBranch || null : null,
+        birth_place: birthPlace || null,
+        birth_longitude: city ? city.longitude : null,
+        birth_latitude: city ? city.latitude : null,
+        solar_time: solarTime,
+        timezone: timezone || null,
+        gender,
+      };
+      // 实际发生字段变更才视为「档案修改」，避免无改动保存误重置当天报告
+      const changed =
+        !existing ||
+        existing.birth_date !== profile.birth_date ||
+        existing.birth_time !== profile.birth_time ||
+        existing.birth_time_mode !== profile.birth_time_mode ||
+        existing.birth_hour_branch !== profile.birth_hour_branch ||
+        existing.birth_place !== profile.birth_place ||
+        existing.birth_longitude !== profile.birth_longitude ||
+        existing.birth_latitude !== profile.birth_latitude ||
+        existing.solar_time !== profile.solar_time ||
+        existing.timezone !== profile.timezone ||
+        existing.gender !== profile.gender;
+
+      await client.transaction(async () => {
+        const id = await client.repositories.user.upsertProfile(
+          profile,
+          existing ? existing.id : undefined,
+        );
+        if (existing) {
+          await client.repositories.user.addProfileVersion(id, {
+            ...profile,
+            change_reason: "用户更新出生信息",
+          });
+        }
+      });
+
+      // 档案修改后重置当天已生成的每日运势报告，允许以新档案重新起卦
+      let resetMsg = "";
+      if (changed && existing) {
+        const reset = await resetDailyFortune(LOCAL_USER_ID, getBeijingToday());
+        resetMsg = reset ? "；已重置今日运势报告，可重新起卦" : "";
+      }
+      setMessage(`已保存${resetMsg}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "保存失败");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const reset = () => {
+    setBirthDate("");
+    setBirthTime("");
+    setBirthTimeMode("PRECISE");
+    setBirthHourBranch("");
+    setBirthPlace("");
+    setIsCustomPlace(false);
+    setTimezone(DEFAULT_TIMEZONE);
+    setGender("");
+    setMessage(null);
+    setError(null);
+  };
+
+  const missingRequired = !birthDate || !birthPlace || gender === "";
+
+  return (
+    <main className="mx-auto max-w-3xl px-4 py-8">
+      <header className="mb-8">
+        <h1 className="text-2xl font-semibold tracking-wide text-ink">个人档案</h1>
+        <p className="muted mt-1 text-sm">
+          出生信息修改后记录出生档案版本，历史报告不受影响
+        </p>
+      </header>
+
+      <section className="card p-6">
+        {loading ? (
+          <p className="muted text-sm">正在读取档案…</p>
+        ) : (
+          <div className="space-y-4">
+            <label className="block">
+              <span className="text-sm font-medium text-ink">
+                出生日期 <span className="text-cinnabar">*</span>
+              </span>
+              <input
+                type="date"
+                value={birthDate}
+                onChange={(e) => setBirthDate(e.target.value)}
+                className="mt-1 w-full rounded-md border border-ink/20 px-3 py-2 text-sm"
+              />
+            </label>
+
+            <label className="block">
+              <span className="text-sm font-medium text-ink">
+                出生地 <span className="text-cinnabar">*</span>
+              </span>
+              <select
+                value={placeSelectValue}
+                onChange={(e) => handlePlaceSelect(e.target.value)}
+                className="mt-1 w-full rounded-md border border-ink/20 bg-white px-3 py-2 text-sm"
+              >
+                <option value="">请选择出生地</option>
+                {CITIES.map((c) => (
+                  <option key={c.name} value={c.name}>
+                    {c.name}
+                    {c.province ? `（${c.province}）` : ""}
+                  </option>
+                ))}
+                <option value={OTHER_PLACE}>其他（手动填写）</option>
+              </select>
+              {isCustomPlace && (
+                <input
+                  type="text"
+                  value={birthPlace}
+                  onChange={(e) => setBirthPlace(e.target.value)}
+                  placeholder="请输入出生地（无法自动生成真太阳时）"
+                  className="mt-2 w-full rounded-md border border-ink/20 px-3 py-2 text-sm"
+                />
+              )}
+              {selectedCity && previewSolarTime && (
+                <span className="muted mt-1 block text-xs">
+                  出生地经度 {selectedCity.longitude}°，真太阳时 {previewSolarTime.solarTime}
+                  （校正 {previewSolarTime.offsetMinutes} 分钟）
+                </span>
+              )}
+            </label>
+
+            <label className="block">
+              <span className="text-sm font-medium text-ink">
+                性别 <span className="text-cinnabar">*</span>
+              </span>
+              <select
+                value={gender}
+                onChange={(e) => setGender(e.target.value as Gender | "")}
+                className="mt-1 w-full rounded-md border border-ink/20 bg-white px-3 py-2 text-sm"
+              >
+                <option value="">请选择性别</option>
+                <option value="MALE">男</option>
+                <option value="FEMALE">女</option>
+                <option value="UNKNOWN">其他</option>
+              </select>
+              <span className="muted mt-1 block text-xs">用于计算大运顺逆</span>
+            </label>
+
+            <div>
+              <span className="text-sm font-medium text-ink">
+                出生时间 <span className="text-cinnabar">*</span>
+              </span>
+
+              {birthTimeMode === "PRECISE" ? (
+                <div className="mt-1 space-y-2">
+                  <input
+                    type="time"
+                    value={birthTime.length > 5 ? birthTime.slice(0, 5) : birthTime}
+                    onChange={(e) => handleTimeChange(e.target.value)}
+                    className="w-full rounded-md border border-ink/20 px-3 py-2 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setBirthTimeMode("FUZZY")}
+                    className="text-xs text-ink underline underline-offset-2 hover:opacity-70"
+                  >
+                    不清楚出生时间？点击选择时辰区间
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-1 space-y-2">
+                  <select
+                    value={birthHourBranch}
+                    onChange={(e) => setBirthHourBranch(e.target.value)}
+                    className="w-full rounded-md border border-ink/20 bg-white px-3 py-2 text-sm"
+                  >
+                    <option value="">请选择出生时辰区间</option>
+                    {SHICHEN_RANGES.map((s) => (
+                      <option key={s.branch} value={s.branch}>
+                        {s.label}（{s.range}）
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => setBirthTimeMode("PRECISE")}
+                    className="text-xs text-ink underline underline-offset-2 hover:opacity-70"
+                  >
+                    我知道精确时间，返回填写
+                  </button>
+                </div>
+              )}
+              <span className="muted mt-1 block text-xs">
+                {birthTimeMode === "PRECISE"
+                  ? "填写出生地后自动按真太阳时排盘"
+                  : "按所选时辰区间排时柱，不补造精确分钟"}
+              </span>
+            </div>
+
+            <label className="block">
+              <span className="text-sm font-medium text-ink">时区（默认北京）</span>
+              <select
+                value={timezone}
+                onChange={(e) => setTimezone(e.target.value)}
+                className="mt-1 w-full rounded-md border border-ink/20 bg-white px-3 py-2 text-sm"
+              >
+                <option value="Asia/Shanghai">北京（Asia/Shanghai）</option>
+                <option value="Asia/Hong_Kong">香港（Asia/Hong_Kong）</option>
+                <option value="Asia/Taipei">台北（Asia/Taipei）</option>
+                <option value="Asia/Tokyo">东京（Asia/Tokyo）</option>
+                <option value="">其他</option>
+              </select>
+            </label>
+
+            {missingRequired && (
+              <p className="rounded-md bg-[#f7efdf] px-3 py-2 text-xs text-ink">
+                必填项：出生日期、出生地、性别、出生时间（精确时分或时辰区间）。
+                填写完整并保存后，方可生成运势报告。
+              </p>
+            )}
+
+            {message && <p className="text-sm text-ink">{message}</p>}
+            {error && <p className="text-sm text-cinnabar">{error}</p>}
+
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={save}
+                disabled={saving}
+                className="rounded-md bg-ink px-4 py-2 text-sm text-white hover:opacity-90 disabled:opacity-50"
+              >
+                {saving ? "保存中…" : "保存档案"}
+              </button>
+              <button
+                type="button"
+                onClick={reset}
+                disabled={saving}
+                className="rounded-md border border-ink/20 px-4 py-2 text-sm hover:bg-ink/5 disabled:opacity-50"
+              >
+                重新填写
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}

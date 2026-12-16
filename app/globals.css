@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+/* Tailwind v4 主题注册：自定义色须在此声明，才会生成 bg-ink / text-cinnabar 等工具类 */
+@theme {
+  /* 素雅、稳重的中式色调（《需求规格说明书》§4.2：米白、墨色、朱砂点缀） */
+  --color-paper: #faf7f0;
+  --color-ink: #2b2b2b;
+  --color-cinnabar: #a33b2e;
+  --color-gold: #b08d57;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family:
+    "PingFang SC",
+    "Hiragino Sans GB",
+    "Microsoft YaHei",
+    system-ui,
+    -apple-system,
+    sans-serif;
+}
+
+/* 吉凶结论不以单一刺眼颜色渲染（§4.2） */
+.muted {
+  color: #6b6b6b;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #e8e2d6;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+/* 投币轻量动效（§4.1：硬币翻转/落定） */
+.coin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes coin-flip {
+  0% {
+    transform: rotateY(0deg);
+  }
+  100% {
+    transform: rotateY(360deg);
+  }
+}
+
+.coin-toss {
+  animation: coin-flip 0.42s ease-in-out;
+}

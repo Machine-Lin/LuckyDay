@@ -1,0 +1,38 @@
+﻿node.exe : [33m(!) Your Vite config uses features that are unsupported by `con
+figLoader: 'native'`, which is planned to become the default in a future major 
+version of Vite:
+所在位置 行:1 字符: 1
++ & "D:\Nodejs/node.exe" "D:\Nodejs/node_modules/npm/bin/npx-cli.js" vi ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([33m(!) Your V...ersion of Vite: 
+   :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:4:1). Use a `.mjs
+` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+
+ RUN  v5.1.2 C:/Users/LinZiyang/IdeaProjects/LuckyDay
+
+ 鉂?domain/bazi/bazi.test.ts (7 tests | 1 failed) 32ms
+   鉂?calcBazi锛堝叓瀛楁帓鐩橈級 (7)
+     脳 鏃ヤ富涓庝簲琛屽垎甯冩纭紙鏃ユ煴涓哄熀鍑嗭級 7ms
+
+鈳幆鈳幆鈳幆鈳?Failed Tests 1 鈳幆鈳幆鈳幆鈳?
+ FAIL  domain/bazi/bazi.test.ts > calcBazi锛堝叓瀛楁帓鐩橈級 > 鏃ヤ富涓庝簲琛屽垎甯冩纭紙鏃ユ煴涓哄熀鍑嗭級
+TypeError: actual value must be number or bigint, received "undefined"
+ 鉂?domain/bazi/bazi.test.ts:80:48
+     78|     // 浜旇缁熻鍖呭惈鏃ヤ富浜旇
+     79|     const dayElement = stemToElement(r.pillars.day!.stem);
+     80|     expect((r.fiveElements ?? {})[dayElement]).toBeGreaterThanOrEqual(
+鈥?       |                                                ^
+     81|   });
+     82| });
+
+鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆[1/1]鈳?
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  15:38:55
+   Duration  545ms (import 45%, tests 27%, transform 21%, worker 6%)
+

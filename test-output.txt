@@ -1,0 +1,241 @@
+﻿node.exe : [33m(!) Your Vite config uses features that are unsupported by `con
+figLoader: 'native'`, which is planned to become the default in a future major 
+version of Vite:
+所在位置 行:1 字符: 1
++ & "D:\Nodejs/node.exe" "D:\Nodejs/node_modules/npm/bin/npx-cli.js" vi ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([33m(!) Your V...ersion of Vite: 
+   :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:4:1). Use a `.mjs
+` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+
+ RUN  v5.1.2 C:/Users/LinZiyang/IdeaProjects/LuckyDay
+
+ 鉂?domain/rules/rules.test.ts (8 tests | 4 failed) 28ms
+   鉂?matchRules锛堣鍒欏紩鎿庯級 (8)
+     脳 榛勫巻寤烘棩 鈫?鍛戒腑 HUANGLI_001 15ms
+     脳 榛勫巻鎴愭棩 鈫?鍛戒腑 HUANGLI_002锛岃皨浜嬫湁鎴?2ms
+     脳 鍔ㄧ埢 鈫?鍛戒腑 HEX_001锛屼簨鎯呮湁鍙樻暟 1ms
+     脳 鏃犲姩鐖?鈫?鍛戒腑 HEX_002锛屽钩绋冲畧鎴?2ms
+ 鉂?domain/liuyao/liuyao.test.ts (12 tests | 2 failed) 25ms
+   鉂?calcLiuyao锛堝叚鐖绘垚鍗︼級 (8)
+     脳 涓嬩笁闃充笂涓夐槾 鈫?娉板崷锛堝湴澶╂嘲锛氫笅涔句笂鍧わ紵楠岃瘉鍗﹀悕锛?11ms
+     脳 鍔ㄧ埢澶氫簬涓€鐖?鈫?鍙樺崷姝ｇ‘ 1ms
+ 鉂?domain/calendar/calendar.test.ts (5 tests | 1 failed) 40ms
+   鉂?calcHuangLi锛堢‘瀹氭€ч粍鍘嗭級 (5)
+     脳 2023-01-22锛堢櫢鍗勾鏄ヨ妭锛?11ms
+ 鉂?domain/knowledge/knowledge.test.ts (0 test)
+ 鉂?domain/bazi/bazi.test.ts (7 tests | 6 failed) 30ms
+   鉂?calcBazi锛堝叓瀛楁帓鐩橈級 (7)
+     脳 瀹屾暣鍑虹敓淇℃伅 鈫?鍥涙煴榻愬叏 20ms
+     脳 缂哄皯鍑虹敓鏃惰景 鈫?鏃舵煴涓嶆帓锛屼笉琛ラ€狅紙FR-104/FR-506锛?1ms
+     脳 缂哄皯鎬у埆 鈫?涓嶈绠楀ぇ杩愶紙FR-103锛?1ms
+     脳 鎬у埆+鏃惰景榻愬叏 鈫?璁＄畻澶ц繍 1ms
+     脳 纭畾鎬э細鍚屼竴妗ｆ涓ゆ缁撴灉涓€鑷?1ms
+     脳 鏃ヤ富涓庝簲琛屽垎甯冩纭紙鏃ユ煴涓哄熀鍑嗭級 1ms
+
+鈳幆鈳幆鈳幆 Failed Suites 1 鈳幆鈳幆鈳幆鈳?
+ FAIL  domain/knowledge/knowledge.test.ts [ domain/knowledge/knowledge.test.ts 
+]
+Error: Cannot find package '@/lib/version' imported from C:/Users/LinZiyang/Ide
+aProjects/LuckyDay/domain/knowledge/version.ts
+ 鉂?domain/knowledge/version.ts:5:1
+      3|  * 瀵归綈 lib/version.ts 涓?system_versions 鐨?KNOWLEDGE_LIB 鐗堟湰銆?      4| 
+ */
+      5| import { VERSIONS, VERSION_TYPE } from "@/lib/version";
+       | ^
+      6|
+      7| /** 鐭ヨ瘑搴撴暣浣撶増鏈?*/
+ 鉂?domain/knowledge/entries.ts:9:1
+
+鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳痆1/14]鈳?
+
+鈳幆鈳幆鈳幆 Failed Tests 13 鈳幆鈳幆鈳幆鈳?
+ FAIL  domain/calendar/calendar.test.ts > calcHuangLi锛堢‘瀹氭€ч粍鍘嗭級 > 2023-01-22锛堢
+櫢鍗勾鏄ヨ妭锛?AssertionError: expected '澹瘏' to contain '鐧稿嵂'
+
+Expected: "鐧稿嵂"
+Received: "澹瘏"
+
+ 鉂?domain/calendar/calendar.test.ts:21:27
+     19|   it("2023-01-22锛堢櫢鍗勾鏄ヨ妭锛?, () => {
+     20|     const r = calcHuangLi("2023-01-22", "v1.0");
+     21|     expect(r.ganzhi.year).toContain("鐧稿嵂");
+       |                           ^
+     22|     expect(r.lunarDate).toContain("姝ｆ湀鍒濅竴");
+     23|   });
+
+鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳痆2/14]鈳?
+ FAIL  domain/bazi/bazi.test.ts > calcBazi锛堝叓瀛楁帓鐩橈級 > 瀹屾暣鍑虹敓淇℃伅 鈫?鍥涙煴榻愬叏
+ReferenceError: STEM_ELEMENT is not defined
+ 鉂?calcBazi domain/bazi/index.ts:111:39
+    109|     fiveElements[el] = (fiveElements[el] ?? 0) + 1;
+    110|   };
+    111|   for (const s of stems) countElement(STEM_ELEMENT[s as Stem]);
+       |                                       ^
+    112|   for (const b of allBranches) countElement(BRANCH_ELEMENT[b as Branch
+鈥?    113|
+ 鉂?domain/bazi/bazi.test.ts:18:15
+
+鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳痆3/14]鈳?
+ FAIL  domain/bazi/bazi.test.ts > calcBazi锛堝叓瀛楁帓鐩橈級 > 缂哄皯鍑虹敓鏃惰景 鈫?鏃舵煴涓嶆帓锛屼笉琛ラ€狅
+紙FR-104/FR-506锛?ReferenceError: STEM_ELEMENT is not defined
+ 鉂?calcBazi domain/bazi/index.ts:111:39
+    109|     fiveElements[el] = (fiveElements[el] ?? 0) + 1;
+    110|   };
+    111|   for (const s of stems) countElement(STEM_ELEMENT[s as Stem]);
+       |                                       ^
+    112|   for (const b of allBranches) countElement(BRANCH_ELEMENT[b as Branch
+鈥?    113|
+ 鉂?domain/bazi/bazi.test.ts:37:15
+
+鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳痆4/14]鈳?
+ FAIL  domain/bazi/bazi.test.ts > calcBazi锛堝叓瀛楁帓鐩橈級 > 缂哄皯鎬у埆 鈫?涓嶈绠楀ぇ杩愶紙FR-103锛
+?ReferenceError: STEM_ELEMENT is not defined
+ 鉂?calcBazi domain/bazi/index.ts:111:39
+    109|     fiveElements[el] = (fiveElements[el] ?? 0) + 1;
+    110|   };
+    111|   for (const s of stems) countElement(STEM_ELEMENT[s as Stem]);
+       |                                       ^
+    112|   for (const b of allBranches) countElement(BRANCH_ELEMENT[b as Branch
+鈥?    113|
+ 鉂?domain/bazi/bazi.test.ts:46:15
+
+鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳痆5/14]鈳?
+ FAIL  domain/bazi/bazi.test.ts > calcBazi锛堝叓瀛楁帓鐩橈級 > 鎬у埆+鏃惰景榻愬叏 鈫?璁＄畻澶ц繍
+ReferenceError: STEM_ELEMENT is not defined
+ 鉂?calcBazi domain/bazi/index.ts:111:39
+    109|     fiveElements[el] = (fiveElements[el] ?? 0) + 1;
+    110|   };
+    111|   for (const s of stems) countElement(STEM_ELEMENT[s as Stem]);
+       |                                       ^
+    112|   for (const b of allBranches) countElement(BRANCH_ELEMENT[b as Branch
+鈥?    113|
+ 鉂?domain/bazi/bazi.test.ts:52:15
+
+鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳痆6/14]鈳?
+ FAIL  domain/bazi/bazi.test.ts > calcBazi锛堝叓瀛楁帓鐩橈級 > 纭畾鎬э細鍚屼竴妗ｆ涓ゆ缁撴灉涓€鑷?Ref
+erenceError: STEM_ELEMENT is not defined
+ 鉂?calcBazi domain/bazi/index.ts:111:39
+    109|     fiveElements[el] = (fiveElements[el] ?? 0) + 1;
+    110|   };
+    111|   for (const s of stems) countElement(STEM_ELEMENT[s as Stem]);
+       |                                       ^
+    112|   for (const b of allBranches) countElement(BRANCH_ELEMENT[b as Branch
+鈥?    113|
+ 鉂?domain/bazi/bazi.test.ts:67:12
+
+鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳痆7/14]鈳?
+ FAIL  domain/bazi/bazi.test.ts > calcBazi锛堝叓瀛楁帓鐩橈級 > 鏃ヤ富涓庝簲琛屽垎甯冩纭紙鏃ユ煴涓哄熀鍑嗭級
+ReferenceError: STEM_ELEMENT is not defined
+ 鉂?calcBazi domain/bazi/index.ts:111:39
+    109|     fiveElements[el] = (fiveElements[el] ?? 0) + 1;
+    110|   };
+    111|   for (const s of stems) countElement(STEM_ELEMENT[s as Stem]);
+       |                                       ^
+    112|   for (const b of allBranches) countElement(BRANCH_ELEMENT[b as Branch
+鈥?    113|
+ 鉂?domain/bazi/bazi.test.ts:71:15
+
+鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳痆8/14]鈳?
+ FAIL  domain/rules/rules.test.ts > matchRules锛堣鍒欏紩鎿庯級 > 榛勫巻寤烘棩 鈫?鍛戒腑 HUANGLI_
+001
+AssertionError: expected '鏈崷鍏啿锛屼簨鏄撴暎锛屽疁璋ㄦ厧鎺ㄨ繘' to contain '寤?
+
+Expected: "寤?
+Received: "鏈崷鍏啿锛屼簨鏄撴暎锛屽疁璋ㄦ厧鎺ㄨ繘"
+
+ 鉂?domain/rules/rules.test.ts:54:31
+     52|     const r = matchRules(input);
+     53|     expect(r.hitRules.some((h) => h.ruleId === "HUANGLI_001")).toBe(tr
+鈥?     54|     expect(r.fortune.overall).toContain("寤?);
+       |                               ^
+     55|   });
+     56|
+
+鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳痆9/14]鈳?
+ FAIL  domain/rules/rules.test.ts > matchRules锛堣鍒欏紩鎿庯級 > 榛勫巻鎴愭棩 鈫?鍛戒腑 HUANGLI_
+002锛岃皨浜嬫湁鎴?AssertionError: expected '鏈崷鍏啿锛屼簨鏄撴暎锛屽疁璋ㄦ厧鎺ㄨ繘' to contain '鎴?
+
+Expected: "鎴?
+Received: "鏈崷鍏啿锛屼簨鏄撴暎锛屽疁璋ㄦ厧鎺ㄨ繘"
+
+ 鉂?domain/rules/rules.test.ts:65:31
+     63|     const r = matchRules(input);
+     64|     expect(r.hitRules.some((h) => h.ruleId === "HUANGLI_002")).toBe(tr
+鈥?     65|     expect(r.fortune.overall).toContain("鎴?);
+       |                               ^
+     66|   });
+     67|
+
+鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆[10/14]鈳?
+ FAIL  domain/rules/rules.test.ts > matchRules锛堣鍒欏紩鎿庯級 > 鍔ㄧ埢 鈫?鍛戒腑 HEX_001锛屼簨鎯
+呮湁鍙樻暟
+AssertionError: expected '鏈崷鍏啿锛屼簨鏄撴暎锛屽疁璋ㄦ厧鎺ㄨ繘' to contain '鍙?
+
+Expected: "鍙?
+Received: "鏈崷鍏啿锛屼簨鏄撴暎锛屽疁璋ㄦ厧鎺ㄨ繘"
+
+ 鉂?domain/rules/rules.test.ts:87:31
+     85|     const r = matchRules(input);
+     86|     expect(r.hitRules.some((h) => h.ruleId === "HEX_001")).toBe(true);
+     87|     expect(r.fortune.overall).toContain("鍙?);
+       |                               ^
+     88|   });
+     89|
+
+鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆[11/14]鈳?
+ FAIL  domain/rules/rules.test.ts > matchRules锛堣鍒欏紩鎿庯級 > 鏃犲姩鐖?鈫?鍛戒腑 HEX_002锛屽钩
+绋冲畧鎴?AssertionError: expected '鏈崷鍏啿锛屼簨鏄撴暎锛屽疁璋ㄦ厧鎺ㄨ繘' to contain '瀹堟垚'
+
+Expected: "瀹堟垚"
+Received: "鏈崷鍏啿锛屼簨鏄撴暎锛屽疁璋ㄦ厧鎺ㄨ繘"
+
+ 鉂?domain/rules/rules.test.ts:98:31
+     96|     const r = matchRules(input);
+     97|     expect(r.hitRules.some((h) => h.ruleId === "HEX_002")).toBe(true);
+     98|     expect(r.fortune.overall).toContain("瀹堟垚");
+       |                               ^
+     99|   });
+    100|
+
+鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆[12/14]鈳?
+ FAIL  domain/liuyao/liuyao.test.ts > calcLiuyao锛堝叚鐖绘垚鍗︼級 > 涓嬩笁闃充笂涓夐槾 鈫?娉板崷锛堝湴澶
+╂嘲锛氫笅涔句笂鍧わ紵楠岃瘉鍗﹀悕锛?AssertionError: expected '娉? to be '鍚? // Object.is equality
+
+Expected: "鍚?
+Received: "娉?
+
+ 鉂?domain/liuyao/liuyao.test.ts:90:24
+     88|     ];
+     89|     const r = calcLiuyao(flips);
+     90|     expect(r.original).toBe("鍚?); // 涓婂潳涓嬩咕 = 澶╁湴鍚?       |           
+             ^
+     91|     expect(r.movingLines).toEqual([]);
+     92|   });
+
+鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆[13/14]鈳?
+ FAIL  domain/liuyao/liuyao.test.ts > calcLiuyao锛堝叚鐖绘垚鍗︼級 > 鍔ㄧ埢澶氫簬涓€鐖?鈫?鍙樺崷姝ｇ‘
+AssertionError: expected '閬? to be '澶ф湁' // Object.is equality
+
+Expected: "澶ф湁"
+Received: "閬?
+
+ 鉂?domain/liuyao/liuyao.test.ts:122:24
+    120|     // 涓嬪崷锛氬垵闃冲彉闃淬€佷簩闃淬€佷笁闃村彉闃?鈫?涓嬪崷 = 闃抽槾闃?= 绂?    121|     // 涓婂崷锛氶槼
+闃抽槼 = 涔?鈫?鐏ぉ澶ф湁
+    122|     expect(r.changing).toBe("澶ф湁");
+       |                        ^
+    123|   });
+    124|
+
+鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆鈳幆[14/14]鈳?
+
+ Test Files  5 failed | 1 passed (6)
+      Tests  13 failed | 35 passed (48)
+   Start at  15:28:08
+   Duration  511ms (import 41%, tests 27%, transform 18%, worker 13%, environment 1%)
+
