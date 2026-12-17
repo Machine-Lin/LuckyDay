@@ -188,7 +188,7 @@ const BAZI_RULES: RuleDef[] = [
     },
     conclusion: "日主为纲，综合五行生克论断",
     dimension: "overall",
-    caliberNote: "八字口径：当地法定时间，非真太阳时（FR-102）",
+    caliberNote: "八字口径：真太阳时（FR-102，由出生地经度校正）",
   },
   {
     ruleId: "BAZI_002",
@@ -261,15 +261,20 @@ export const RULE_META: {
   sourceBook: string;
 }[] = ALL_RULES.map((r) => ({ ruleId: r.ruleId, domain: r.domain, sourceBook: r.sourceBook }));
 
-/** 默认结论（无任何规则命中时，确定性兜底；FR-408 无依据标注） */
-const DEFAULT_FORTUNE: FortuneResult = {
-  overall: "今日运势平稳，宜按部就班、稳中求进。",
-  career: "事业方面暂无足够依据，建议脚踏实地推进手头事务。",
-  study: "学习方面暂无足够依据，保持专注、循序渐进。",
-  finance: "财务方面暂无足够依据，宜量入为出、谨慎理财。",
-  relationships: "人际方面暂无足够依据，与人为善、真诚沟通。",
-  travel: "出行方面暂无足够依据，出行注意安全、提前规划。",
-};
+/** 总体无规则命中时的兜底结论（FR-408） */
+const DEFAULT_OVERALL = "今日运势平稳，宜按部就班、稳中求进。";
+
+/** 无专属规则命中时的维度兜底结论：结合本卦给出方向性建议，避免「暂无足够依据」占位 */
+function defaultDimensions(input: CalculationInput): Omit<FortuneResult, "overall"> {
+  const hex = input.liuyao.original || "本卦";
+  return {
+    career: `事业方面，观「${hex}」卦之象宜审时度势、稳中求进。`,
+    study: `学习方面，观「${hex}」卦之象宜专注积累、循序渐进。`,
+    finance: `财务方面，观「${hex}」卦之象宜量入为出、稳健理财。`,
+    relationships: `人际方面，观「${hex}」卦之象宜真诚沟通、以和为贵。`,
+    travel: `出行方面，观「${hex}」卦之象宜提前规划、注意安全。`,
+  };
+}
 
 /**
  * 规则引擎匹配（L14）
@@ -297,7 +302,6 @@ export function matchRules(input: CalculationInput): RuleResult {
   }
 
   // 按维度汇总结论：同一维度多规则命中 → 用「；」合并结论（保留全部命中信息）
-  const fortune: FortuneResult = { ...DEFAULT_FORTUNE };
   const dimensionHits: Record<string, string[]> = {
     overall: [],
     career: [],
@@ -310,7 +314,12 @@ export function matchRules(input: CalculationInput): RuleResult {
     const dim = findDimension(r.conclusion);
     if (dim) dimensionHits[dim].push(r.conclusion);
   }
-  for (const dim of Object.keys(dimensionHits) as (keyof FortuneResult)[]) {
+
+  const fortune: FortuneResult = {
+    overall: dimensionHits.overall.length > 0 ? dimensionHits.overall.join("；") : DEFAULT_OVERALL,
+    ...defaultDimensions(input),
+  };
+  for (const dim of ["career", "study", "finance", "relationships", "travel"] as const) {
     const hits = dimensionHits[dim];
     if (hits.length > 0) {
       fortune[dim] = hits.join("；");

@@ -11,7 +11,7 @@ export interface BirthProfile {
   birthTime?: string; // 精确模式：出生地当地钟表时间 HH:mm[:ss]
   birthTimeMode?: BirthTimeMode; // 出生时间输入模式，缺省 PRECISE
   birthHourBranch?: string; // 模糊模式：时辰地支（子~亥）
-  birthPlace?: string; // 出生地（城市名）
+  birthPlace?: string; // 出生地（「省/市/区县」完整路径，用户最新口径）
   birthLongitude?: number; // 出生地经度（东经为正，用于真太阳时校正）
   birthLatitude?: number; // 出生地纬度（北纬为正）
   solarTime?: string; // 已计算的真太阳时 HH:mm（精确模式且出生地已知时）

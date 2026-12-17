@@ -49,8 +49,9 @@ export async function computeReading(params: {
   fortuneDate: string;
   flips: ReturnType<typeof calcLiuyao>["flips"];
   profile: UserProfileRow | null;
+  divinationTopic?: string;
 }): Promise<ReadingContext> {
-  const { userId, fortuneDate, flips, profile } = params;
+  const { userId, fortuneDate, flips, profile, divinationTopic } = params;
   const profileVersion = profile ? profile.current_version : getCurrentVersions().profileVersion;
   // 版本快照携带实际出生档案版本（FR-707），保证指纹与快照一致
   const versions = { ...getCurrentVersions(), profileVersion };
@@ -86,6 +87,7 @@ export async function computeReading(params: {
     caliber: CALENDAR_CALIBER,
     profileVersion,
     versions,
+    divinationTopic,
   });
 
   const calculationSnapshot: CalculationSnapshot = { huangli, liuyao };
@@ -121,6 +123,7 @@ export function toExplainInput(params: {
   reading: ReadingContext;
   requestId?: string;
   reportId?: number;
+  divinationTopic?: string;
 }): ExplainInput {
   return {
     userId: params.userId,
@@ -134,6 +137,8 @@ export function toExplainInput(params: {
     versions: params.reading.versions,
     requestId: params.requestId,
     reportId: params.reportId,
+    divinationTopic: params.divinationTopic,
+    bazi: params.reading.calculationSnapshot.bazi,
   };
 }
 

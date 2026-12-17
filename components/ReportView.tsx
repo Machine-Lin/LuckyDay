@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import type { DailyFortune, DivinationReport } from "@/services/types";
+import type { DailyFortune, DimensionExplanation, DivinationReport } from "@/services/types";
 import type { CoinFlip } from "@/domain/liuyao";
 import EvidencePanel from "./EvidencePanel";
 
@@ -13,6 +13,14 @@ const DIMENSIONS = [
   { key: "finance", label: "财务" },
   { key: "relationships", label: "人际" },
   { key: "travel", label: "出行" },
+] as const;
+
+/** 专项占卜分维度：围绕所问事项，而非每日运势的生活五维度 */
+const DIVINATION_DIMENSIONS = [
+  { key: "situation", label: "现状" },
+  { key: "trend", label: "趋势" },
+  { key: "risk", label: "风险" },
+  { key: "outcome", label: "结果" },
 ] as const;
 
 /** 分区标签：小号字距拉开，统一所有区块的标题层级 */
@@ -69,8 +77,11 @@ export default function ReportView({
   const huangli = snapshot.huangli;
   const liuyao = snapshot.liuyao;
   const flips = liuyao.flips;
+  const isDivination = kind === "divination";
   const divinationTopic =
-    kind === "divination" ? (data as DivinationReport).divinationTopic : undefined;
+    isDivination ? (data as DivinationReport).divinationTopic : undefined;
+  const dimensionList = isDivination ? DIVINATION_DIMENSIONS : DIMENSIONS;
+  const dims = ai?.dimensions as Record<string, DimensionExplanation> | undefined;
 
   return (
     <article>
@@ -128,10 +139,18 @@ export default function ReportView({
 
       {/* 分维度解读：扁平双栏卡片网格，标签与结论以细线分隔 */}
       <section className="mt-12 border-t border-rule pt-8">
-        <SectionLabel>分维度解读</SectionLabel>
+        <SectionLabel>{isDivination ? "分维度解读" : "分维度解读"}</SectionLabel>
+        {isDivination && divinationTopic ? (
+          <p className="mt-2 text-sm text-ink-muted">
+            围绕所问事项「{divinationTopic}」展开解读
+          </p>
+        ) : null}
         <div className="mt-6 grid gap-6 sm:grid-cols-2">
-          {DIMENSIONS.map(({ key, label }) => {
-            const dim = ai?.dimensions[key];
+          {dimensionList.map(({ key, label }) => {
+            const dim = dims?.[key];
+            const conclusion = isDivination
+              ? (dim?.conclusion ?? rule.fortune.overall)
+              : (rule.fortune as unknown as Record<string, string>)[key];
             return (
               <div key={key} className="border border-rule p-5">
                 <div className="flex items-center justify-between gap-3 border-b border-rule pb-3">
@@ -139,7 +158,7 @@ export default function ReportView({
                     {label}
                   </h3>
                   <span className="border border-rule bg-canvas-soft px-2 py-0.5 text-xs font-medium text-ink">
-                    {rule.fortune[key]}
+                    {conclusion}
                   </span>
                 </div>
                 {dim && (
@@ -237,8 +256,6 @@ export default function ReportView({
                       <span className="border border-rule bg-canvas-soft px-1.5 py-0.5 font-medium text-ink">
                         {ev.source}
                       </span>
-                      <span className="text-ink-muted">{ev.ruleId}</span>
-                      {ev.edition ? <span className="text-ink-muted">版本：{ev.edition}</span> : null}
                     </div>
                     <p className="mt-3 border-l-2 border-rule pl-3 text-sm leading-relaxed text-ink">
                       {ev.text}
@@ -268,8 +285,7 @@ export default function ReportView({
             <ul className="mt-3 space-y-1.5 text-sm">
               {rule.hitRules.map((r) => (
                 <li key={r.ruleId} className="text-ink-soft">
-                  <span className="font-bold text-ink">{r.ruleId}</span> {r.ruleName}：
-                  {r.conclusion}
+                  {r.ruleName}：{r.conclusion}
                 </li>
               ))}
             </ul>
@@ -281,7 +297,7 @@ export default function ReportView({
             <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-ink-muted">口径说明</h3>
             <ul className="mt-3 list-inside list-disc space-y-1 text-sm text-ink-soft">
               {rule.caliberNotes.map((n, i) => (
-                <li key={i}>{n}</li>
+                <li key={i}>{n.replace(/（FR-\d+）/g, "")}</li>
               ))}
             </ul>
           </div>

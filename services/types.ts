@@ -59,7 +59,7 @@ export interface OverallExplanation {
   action_suggestion: string; // 行动建议
 }
 
-/** 五维度 AI 解读集合 */
+/** 五维度 AI 解读集合（每日运势的生活维度） */
 export interface DimensionsExplanation {
   career: DimensionExplanation;
   study: DimensionExplanation;
@@ -68,10 +68,29 @@ export interface DimensionsExplanation {
   travel: DimensionExplanation;
 }
 
+/** 专项占卜分维度（围绕所问事项，而非每日运势的生活五维度） */
+export const DIVINATION_DIMENSIONS = [
+  { key: "situation", label: "现状" },
+  { key: "trend", label: "趋势" },
+  { key: "risk", label: "风险" },
+  { key: "outcome", label: "结果" },
+] as const;
+
+export type DivinationDimensionKey = (typeof DIVINATION_DIMENSIONS)[number]["key"];
+
+/** 专项占卜 AI 解读集合（键对齐 DIVINATION_DIMENSIONS） */
+export type DivinationDimensionsExplanation = Record<
+  DivinationDimensionKey,
+  DimensionExplanation
+>;
+
+/** 分维度解读联合类型（每日运势五维度 / 专项占卜四维度） */
+export type AnyDimensions = DimensionsExplanation | DivinationDimensionsExplanation;
+
 /** AI 解读载荷（云端输出 / 本地降级模板统一结构） */
 export interface ExplanationPayload {
   overall: OverallExplanation;
-  dimensions: DimensionsExplanation;
+  dimensions: AnyDimensions;
   modelName?: string; // 模型名称（降级时为空）
   promptVersion: string; // Prompt 版本
 }
@@ -97,6 +116,8 @@ export interface ExplainInput {
   versions: VersionSnapshot;
   requestId?: string; // 可选：由调用方（confirmHexagram/generateDivinationReport）注入幂等 ID
   reportId?: number; // 可选：关联报告 ID（供 ai_generation_records.report_id 落库）
+  divinationTopic?: string; // DIVINATION 必填：所问事项，供 AI 生成针对性解读
+  bazi?: BaziResult; // 出生八字（个人档案），供 AI 结合命理进行分维度解读
 }
 
 /** 确定性计算 + 指纹 + 版本快照的中间结果（fortune/divination 共用） */

@@ -89,6 +89,7 @@ export async function generateDivinationReport(
     fortuneDate: session.fortune_date,
     flips,
     profile,
+    divinationTopic: session.divination_topic ?? undefined,
   });
   const requestId = await deriveRequestId(reading.inputFingerprint, "DIVINATION");
 
@@ -146,6 +147,7 @@ export async function generateDivinationReport(
       reading,
       requestId,
       reportId,
+      divinationTopic: session.divination_topic ?? undefined,
     }),
   );
 

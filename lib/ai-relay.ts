@@ -5,13 +5,18 @@
  * 校验输出、与错误码映射（§2.2：10001/10004/10005/10006/10007/10010）。
  */
 import type { FortuneResult } from "@/domain/types";
+import type { BaziResult, Pillar } from "@/domain/bazi";
 import { ensureConfigLoaded, getAiConfig } from "@/lib/ai-config";
+import { DIVINATION_DIMENSIONS } from "@/services/types";
+import type { DimensionsExplanation, DivinationDimensionsExplanation } from "@/services/types";
 
 /** H1 请求体（对齐《接口设计文档》§4.1.1；input_fingerprint 为客户端补充，用于服务端回显与幂等） */
 export interface AiRelayRequest {
   request_id: string;
   report_type: "DAILY" | "DIVINATION";
   fortune_date: string;
+  divination_topic?: string;
+  bazi?: BaziResult;
   input_fingerprint?: string;
   hexagram: { original: string; changing: string; moving_lines: number[] };
   fortune_result: FortuneResult;
@@ -26,13 +31,7 @@ export interface AiRelaySuccessData {
   status: "SUCCESS";
   explanation: {
     overall: { state: string; conclusion: string; caution: string; action_suggestion: string };
-    dimensions: {
-      career: { conclusion: string; explanation: string; action_suggestion: string };
-      study: { conclusion: string; explanation: string; action_suggestion: string };
-      finance: { conclusion: string; explanation: string; action_suggestion: string };
-      relationships: { conclusion: string; explanation: string; action_suggestion: string };
-      travel: { conclusion: string; explanation: string; action_suggestion: string };
-    };
+    dimensions: DimensionsExplanation | DivinationDimensionsExplanation;
   };
   model_name: string;
   prompt_version: string;
@@ -71,6 +70,9 @@ export function validateRelayRequest(body: unknown): AiRelayRequest {
   }
   if (b.report_type !== "DAILY" && b.report_type !== "DIVINATION") {
     throw new RelayError(10001, "report_type must be DAILY or DIVINATION");
+  }
+  if (b.report_type === "DIVINATION" && (typeof b.divination_topic !== "string" || b.divination_topic.trim().length === 0)) {
+    throw new RelayError(10001, "divination_topic is required for DIVINATION");
   }
   if (typeof b.fortune_date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(b.fortune_date)) {
     throw new RelayError(10001, "fortune_date must be YYYY-MM-DD");
@@ -111,6 +113,11 @@ export function validateRelayRequest(body: unknown): AiRelayRequest {
     request_id: b.request_id,
     report_type: b.report_type,
     fortune_date: b.fortune_date,
+    divination_topic: typeof b.divination_topic === "string" ? b.divination_topic : undefined,
+    bazi:
+      b.bazi && typeof b.bazi === "object" && typeof (b.bazi as Record<string, unknown>).dayMaster === "string"
+        ? (b.bazi as BaziResult)
+        : undefined,
     input_fingerprint: typeof b.input_fingerprint === "string" ? b.input_fingerprint : undefined,
     hexagram: {
       original: hexagram.original,
@@ -135,22 +142,92 @@ export function validateRelayRequest(body: unknown): AiRelayRequest {
   };
 }
 
+/** 将个人八字档案格式化为 Prompt 可读的摘要（四柱 + 日主 + 十神 + 五行分布） */
+function formatBazi(bazi?: BaziResult): string {
+  if (!bazi || !bazi.dayMaster) return "（未填写出生档案）";
+  const p = bazi.pillars;
+  const pillarStr = p
+    ? [p.year, p.month, p.day, p.hour]
+        .filter((x): x is Pillar => Boolean(x))
+        .map((x) => `${x.stem}${x.branch}`)
+        .join(" ")
+    : "";
+  const elems = bazi.fiveElements
+    ? Object.entries(bazi.fiveElements)
+        .filter(([, v]) => (v ?? 0) > 0)
+        .map(([k, v]) => `${k}${v}`)
+        .join(" ")
+    : "";
+  const tenGods = bazi.tenGods?.length ? bazi.tenGods.join(" ") : "";
+  const parts: string[] = [];
+  if (pillarStr) parts.push(`四柱：${pillarStr}`);
+  parts.push(`日主：${bazi.dayMaster}`);
+  if (tenGods) parts.push(`十神：${tenGods}`);
+  if (elems) parts.push(`五行分布：${elems}`);
+  return parts.join("；");
+}
+
 /** 构建发送给云端模型的 Prompt（仅使用输入证据，禁止编造出处/修改结论） */
 export function buildPrompt(req: AiRelayRequest): string {
   const evidenceLines = req.evidence
     .map((e) => `- 出处：${e.source}（${e.passage_id}）原文：${e.text}`)
     .join("\n");
+  const baziLine = formatBazi(req.bazi);
+
+  if (req.report_type === "DIVINATION") {
+    const topic = req.divination_topic?.trim() || "所问事项";
+    return [
+      "你是传统文化白话占卜解读助手。用户进行的是「专项占卜」，所问事项为：" + topic + "。",
+      "请仅基于下方给定的规则结论与典籍依据，围绕该所问事项进行分维度白话解读，并给出针对性建议。",
+      "",
+      "硬性约束：",
+      "1. 不得自行计算卦象、决定吉凶、修改结论；overall.state 必须逐字等于给定的规则结论。",
+      "2. 各维度 conclusion 必须逐字等于对应的规则结论（见下方「规则结论」）。",
+      "3. 只能引用下方提供的典籍依据，禁止编造出处或补充依据。",
+      "4. explanation 必须紧扣用户所问事项「" + topic + "」展开，不得出现与事项无关的通用表述。",
+      "5. action_suggestion（建议）必须综合「卦象吉凶与动爻指向 + 个人档案（日主/五行强弱）+ 下方典籍依据」三方面，围绕「" + topic + "」给出具体可落地的建议。",
+      "6. 禁止输出「暂无足够依据」「没有给出更多判断依据」等占位性表述；每个维度都要结合卦象与个人档案给出具体解读。",
+      "7. 只输出 JSON，不要输出任何解释性文字或 Markdown 代码块。",
+      "",
+      `本卦：${req.hexagram.original}；变卦：${req.hexagram.changing}；动爻：${JSON.stringify(req.hexagram.moving_lines)}`,
+      `占卜日期：${req.fortune_date}`,
+      `所问事项：${topic}`,
+      `个人档案：${baziLine}`,
+      "",
+      "规则结论：",
+      `overall: ${req.fortune_result.overall}`,
+      `situation: ${req.fortune_result.overall}`,
+      `trend: ${req.fortune_result.overall}`,
+      `risk: ${req.fortune_result.overall}`,
+      `outcome: ${req.fortune_result.overall}`,
+      "",
+      "典籍依据：",
+      evidenceLines || "（无）",
+      "",
+      "输出 JSON 结构（字段名固定）：",
+      `{"overall":{"state":"<等于 overall 结论>","conclusion":"<针对所问事项的白话结论>","caution":"<注意事项>","action_suggestion":"<针对所问事项的行动建议>"},` +
+        `"dimensions":{"situation":{"conclusion":"<等于 situation 结论>","explanation":"<针对所问事项现状的白话解释>","action_suggestion":"<建议>"},` +
+        `"trend":{"conclusion":"<等于 trend 结论>","explanation":"<针对所问事项趋势的白话解释>","action_suggestion":"<建议>"},` +
+        `"risk":{"conclusion":"<等于 risk 结论>","explanation":"<针对所问事项风险的白话解释>","action_suggestion":"<建议>"},` +
+        `"outcome":{"conclusion":"<等于 outcome 结论>","explanation":"<针对所问事项结果的白话解释>","action_suggestion":"<建议>"}}}`,
+    ].join("\n");
+  }
+
   return [
     "你是传统文化白话解读助手。仅基于下方给定的规则结论与典籍依据，将结论转化为现代白话，" +
-      "并给出通俗解释与行动建议。",
+      "并结合本卦/变卦/动爻与个人八字档案，对每个维度给出通俗解释与行动建议。",
     "",
     "硬性约束：",
     "1. 不得自行计算卦象、决定吉凶、修改结论；overall.state 与各维度 conclusion 必须逐字等于给定的规则结论。",
     "2. 只能引用下方提供的典籍依据，禁止编造出处或补充依据。",
-    "3. 只输出 JSON，不要输出任何解释性文字或 Markdown 代码块。",
+    "3. 每个维度的 explanation 要结合卦象与个人档案展开。",
+    "4. action_suggestion（建议）必须综合「卦象吉凶与动爻指向 + 个人档案（日主/五行强弱）+ 下方典籍依据」三方面，给出具体可落地的行动建议。",
+    "5. 禁止输出「暂无足够依据」「没有给出更多判断依据」等占位性表述。",
+    "6. 只输出 JSON，不要输出任何解释性文字或 Markdown 代码块。",
     "",
     `本卦：${req.hexagram.original}；变卦：${req.hexagram.changing}；动爻：${JSON.stringify(req.hexagram.moving_lines)}`,
     `运势日期：${req.fortune_date}`,
+    `个人档案：${baziLine}`,
     "",
     "规则结论：",
     `overall: ${req.fortune_result.overall}`,
@@ -207,7 +284,12 @@ export function parseAndValidateOutput(
     },
     dimensions: {} as AiRelaySuccessData["explanation"]["dimensions"],
   };
-  for (const d of DIMENSIONS) {
+
+  const dimKeys =
+    req.report_type === "DIVINATION"
+      ? (DIVINATION_DIMENSIONS.map((d) => d.key) as string[])
+      : (DIMENSIONS as unknown as string[]);
+  for (const d of dimKeys) {
     const dim = dimensions[d] as Record<string, unknown> | undefined;
     if (
       !dim ||
@@ -217,19 +299,28 @@ export function parseAndValidateOutput(
     ) {
       throw new RelayError(10006, `AI output missing dimension ${d}`);
     }
-    result.dimensions[d] = {
+    (result.dimensions as Record<string, unknown>)[d] = {
       conclusion: dim.conclusion,
       explanation: dim.explanation,
       action_suggestion: dim.action_suggestion,
     };
   }
 
-  // 结论冲突校验（FR-802）：总体状态与各维度结论必须与规则结论一致，拒绝被修改
+  // 结论冲突校验（FR-802）：总体状态必须与规则结论一致；各维度结论也必须对齐规则结论
   if (result.overall.state !== req.fortune_result.overall) {
     throw new RelayError(10007, "AI modified overall conclusion");
   }
-  for (const d of DIMENSIONS) {
-    if (result.dimensions[d].conclusion !== req.fortune_result[d]) {
+  // 每日运势维度对齐各自规则结论；专项占卜四维度统一对齐 overall 规则结论
+  const conclusionSource =
+    req.report_type === "DIVINATION"
+      ? (Object.fromEntries(
+          DIVINATION_DIMENSIONS.map((d) => [d.key, req.fortune_result.overall]),
+        ) as Record<string, string>)
+      : (req.fortune_result as unknown as Record<string, string>);
+  for (const d of dimKeys) {
+    const dimConclusion = (result.dimensions as Record<string, { conclusion: string }>)[d]
+      ?.conclusion;
+    if (dimConclusion !== conclusionSource[d]) {
       throw new RelayError(10007, `AI modified ${d} conclusion`);
     }
   }
@@ -316,6 +407,8 @@ export async function deriveContentFingerprint(req: AiRelayRequest): Promise<str
   const canonical = JSON.stringify({
     report_type: req.report_type,
     fortune_date: req.fortune_date,
+    divination_topic: req.divination_topic ?? "",
+    bazi: req.bazi ?? null,
     hexagram: req.hexagram,
     fortune_result: req.fortune_result,
     evidence: req.evidence,

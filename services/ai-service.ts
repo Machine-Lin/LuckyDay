@@ -6,7 +6,12 @@
  */
 import { getDbClient, type AiRepository } from "@/lib/db";
 import { generateFingerprint, CALENDAR_CALIBER } from "@/lib/fingerprint";
-import type { AiExplanation, DimensionExplanation, ExplainInput } from "./types";
+import type {
+  AiExplanation,
+  DimensionExplanation,
+  DivinationDimensionsExplanation,
+  ExplainInput,
+} from "./types";
 import { deriveRequestId } from "./calculation";
 
 /** H1/H2 统一响应包装（§1.4） */
@@ -56,16 +61,63 @@ export async function computeInputFingerprint(input: ExplainInput): Promise<stri
     caliber: CALENDAR_CALIBER,
     profileVersion: input.versions.profileVersion,
     versions: input.versions,
+    divinationTopic: input.divinationTopic,
   });
 }
 
 /** 本地固定降级模板（FR-801~FR-803）：结论对齐规则结论，白话解释与行动建议由模板生成 */
 export function buildFallbackExplanation(input: ExplainInput, requestId: string, fingerprint: string): AiExplanation {
   const { fortuneResult, hexagram } = input;
+  // 个人档案摘要：结合卦象 + 个人八字 + 典籍依据产出建议（无档案时退化为仅卦象 + 典籍依据）
+  const profileBrief = input.bazi?.dayMaster
+    ? `结合您的八字日主「${input.bazi.dayMaster}」与卦象「${hexagram.original}」`
+    : `结合卦象「${hexagram.original}」`;
+
+  // 专项占卜：围绕所问事项生成针对性维度解读与建议（不再使用生活五维度）
+  if (input.reportType === "DIVINATION") {
+    const topic = input.divinationTopic?.trim() || "所问事项";
+    const divDimensions: DivinationDimensionsExplanation = {
+      situation: {
+        conclusion: "观卦知势",
+        explanation: `就「${topic}」当前所处状态，${profileBrief}提示：${fortuneResult.overall}。`,
+        action_suggestion: `${profileBrief}并参考典籍依据，先厘清「${topic}」的现状与已具备的条件，再作下一步判断。`,
+      },
+      trend: {
+        conclusion: "顺势而为",
+        explanation: `就「${topic}」的发展趋势，${profileBrief}提示：${fortuneResult.overall}，宜顺应其势推进。`,
+        action_suggestion: `${profileBrief}并参考典籍依据，围绕「${topic}」留意后续变化，关键节点前先核实信息。`,
+      },
+      risk: {
+        conclusion: "防患未然",
+        explanation: `就「${topic}」可能的风险，${profileBrief}提示：${fortuneResult.overall}，宜留意其中变数。`,
+        action_suggestion: `${profileBrief}并参考典籍依据，针对「${topic}」的潜在风险提前设防，不轻信、不冒进。`,
+      },
+      outcome: {
+        conclusion: "循序渐进",
+        explanation: `就「${topic}」的结果走向，${profileBrief}提示：${fortuneResult.overall}，结果需结合行动逐步显现。`,
+        action_suggestion: `${profileBrief}并参考典籍依据，围绕「${topic}」持续跟进、及时调整，结果自然水到渠成。`,
+      },
+    };
+    return {
+      requestId,
+      inputFingerprint: fingerprint,
+      status: "DEGRADED",
+      degraded: true,
+      overall: {
+        state: fortuneResult.overall,
+        conclusion: `就「${topic}」所问，${profileBrief}提示：${fortuneResult.overall}。宜结合事项实际情况谨慎判断。`,
+        caution: "本解读为本地固定模板生成，仅供参考，不构成决策依据。",
+        action_suggestion: `围绕「${topic}」，${profileBrief}并参考典籍依据，结合个人实际情况综合判断。`,
+      },
+      dimensions: divDimensions,
+      promptVersion: input.promptVersion,
+    };
+  }
+
   const dimension = (label: string, conclusion: string): DimensionExplanation => ({
     conclusion,
     explanation: `从「${label}」维度看，今日方向为「${conclusion}」，宜顺应其势、循序渐进。`,
-    action_suggestion: "行动前充分了解信息，稳妥推进。",
+    action_suggestion: `${profileBrief}并参考典籍依据，从「${label}」角度稳妥推进。`,
   });
   return {
     requestId,
@@ -74,9 +126,9 @@ export function buildFallbackExplanation(input: ExplainInput, requestId: string,
     degraded: true,
     overall: {
       state: fortuneResult.overall,
-      conclusion: `今日「${hexagram.original}」卦象提示：${fortuneResult.overall}。宜结合自身实际情况谨慎行事。`,
+      conclusion: `今日${profileBrief}提示：${fortuneResult.overall}。宜结合自身实际情况谨慎行事。`,
       caution: "本解读为本地固定模板生成，仅供参考，不构成决策依据。",
-      action_suggestion: "建议结合典籍依据与个人实际情况综合判断。",
+      action_suggestion: `${profileBrief}并参考典籍依据，结合个人实际情况综合判断。`,
     },
     dimensions: {
       career: dimension("事业", fortuneResult.career),
@@ -95,10 +147,31 @@ function toAiExplanation(
   requestId: string,
   fingerprint: string,
   fallbackPromptVersion: string,
+  reportType: "DAILY" | "DIVINATION",
 ): AiExplanation {
   const explanation = data.explanation as Record<string, unknown>;
   const overall = explanation.overall as Record<string, unknown>;
   const dimensions = explanation.dimensions as Record<string, Record<string, unknown>>;
+  const toDim = (d: Record<string, unknown> | undefined): DimensionExplanation => ({
+    conclusion: d?.conclusion as string,
+    explanation: d?.explanation as string,
+    action_suggestion: d?.action_suggestion as string,
+  });
+  const parsedDimensions =
+    reportType === "DIVINATION"
+      ? ({
+          situation: toDim(dimensions.situation),
+          trend: toDim(dimensions.trend),
+          risk: toDim(dimensions.risk),
+          outcome: toDim(dimensions.outcome),
+        } satisfies DivinationDimensionsExplanation)
+      : {
+          career: toDim(dimensions.career),
+          study: toDim(dimensions.study),
+          finance: toDim(dimensions.finance),
+          relationships: toDim(dimensions.relationships),
+          travel: toDim(dimensions.travel),
+        };
   return {
     requestId,
     inputFingerprint: fingerprint,
@@ -110,13 +183,7 @@ function toAiExplanation(
       caution: overall.caution as string,
       action_suggestion: overall.action_suggestion as string,
     },
-    dimensions: {
-      career: dimensions.career as unknown as DimensionExplanation,
-      study: dimensions.study as unknown as DimensionExplanation,
-      finance: dimensions.finance as unknown as DimensionExplanation,
-      relationships: dimensions.relationships as unknown as DimensionExplanation,
-      travel: dimensions.travel as unknown as DimensionExplanation,
-    },
+    dimensions: parsedDimensions,
     modelName: typeof data.model_name === "string" ? data.model_name : undefined,
     promptVersion: typeof data.prompt_version === "string" ? data.prompt_version : fallbackPromptVersion,
   };
@@ -189,6 +256,8 @@ export async function explain(
     request_id: requestId,
     report_type: input.reportType,
     fortune_date: input.fortuneDate,
+    divination_topic: input.divinationTopic ?? null,
+    bazi: input.bazi ?? null,
     input_fingerprint: fingerprint,
     hexagram: {
       original: input.hexagram.original,
@@ -217,7 +286,7 @@ export async function explain(
   if (res.code === 0 && res.data && typeof res.data === "object") {
     const data = res.data as Record<string, unknown>;
     if (data.explanation) {
-      const aiExp = toAiExplanation(data, requestId, fingerprint, input.promptVersion);
+      const aiExp = toAiExplanation(data, requestId, fingerprint, input.promptVersion, input.reportType);
       await aiRepo.updateStatus(recordId, {
         request_status: "SUCCESS",
         result_json: JSON.stringify(aiExp),
@@ -230,7 +299,7 @@ export async function explain(
   if (res.code === 10002 && res.data && typeof res.data === "object") {
     const data = res.data as Record<string, unknown>;
     if (data.explanation) {
-      const aiExp = toAiExplanation(data, requestId, fingerprint, input.promptVersion);
+      const aiExp = toAiExplanation(data, requestId, fingerprint, input.promptVersion, input.reportType);
       await aiRepo.updateStatus(recordId, {
         request_status: "SUCCESS",
         result_json: JSON.stringify(aiExp),
@@ -241,7 +310,7 @@ export async function explain(
 
   // 任务执行中（10003）：轮询 H2 查询状态（FR-608），有界等待
   if (res.code === 10003) {
-    const polled = await pollPending(relay, requestId, fingerprint, input.promptVersion, recordId, aiRepo);
+    const polled = await pollPending(relay, requestId, fingerprint, input.promptVersion, input.reportType, recordId, aiRepo);
     if (polled) return polled;
   }
 
@@ -255,6 +324,7 @@ async function pollPending(
   requestId: string,
   fingerprint: string,
   fallbackPromptVersion: string,
+  reportType: "DAILY" | "DIVINATION",
   recordId: number,
   aiRepo: AiRepository,
 ): Promise<AiExplanation | null> {
@@ -264,7 +334,7 @@ async function pollPending(
     if (statusRes.code === 0 && statusRes.data && typeof statusRes.data === "object") {
       const data = statusRes.data as Record<string, unknown>;
       if (data.status === "SUCCESS" && data.explanation) {
-        const aiExp = toAiExplanation(data, requestId, fingerprint, fallbackPromptVersion);
+        const aiExp = toAiExplanation(data, requestId, fingerprint, fallbackPromptVersion, reportType);
         await aiRepo.updateStatus(recordId, {
           request_status: "SUCCESS",
           result_json: JSON.stringify(aiExp),

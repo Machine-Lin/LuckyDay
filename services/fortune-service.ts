@@ -131,10 +131,10 @@ export async function startSession(
   // 确保本地用户记录存在，避免外键约束失败（子表引用 user_profiles.id）
   await client.repositories.user.ensureUser(input.userId);
 
-  // 生成运势前必须完善个人档案（必填项：出生日期 + 出生时间）
+  // 生成运势前必须完善个人档案（必填项：出生日期 + 出生时间 + 出生地 + 性别）
   const profile = await client.repositories.user.getProfile(input.userId);
   if (!isProfileComplete(profile)) {
-    throw new Error("请先完善个人档案（出生日期、出生时间）后再起卦");
+    throw new Error("请先完善个人档案（出生日期、出生时间、出生地、性别）后再起卦");
   }
 
   const sessionRepo = client.repositories.session;

@@ -11,7 +11,7 @@ import type { VersionSnapshot } from "./version";
 export const CALENDAR_CALIBER = {
   /** 换日口径：北京时间 Asia/Shanghai，子正（00:00）换日 */
   dayBoundary: "Asia/Shanghai-midnight",
-  /** 出生时间口径：当地法定时间，非真太阳时（FR-102） */
+  /** 出生时间口径：输入当地法定（钟表）时间，排盘时按真太阳时校正（FR-102） */
   birthTime: "local-legal-time",
 } as const;
 
@@ -23,6 +23,7 @@ export interface FingerprintInput {
   caliber: typeof CALENDAR_CALIBER; // 历法计算口径
   profileVersion: number; // 出生档案版本（FR-105）
   versions: VersionSnapshot; // 算法/规则/知识库版本
+  divinationTopic?: string; // 专项占卜所问事项（区分同一卦象的不同所问）
 }
 
 /**
@@ -46,6 +47,7 @@ export async function generateFingerprint(
     caliber: input.caliber,
     profileVersion: input.profileVersion,
     versions: input.versions,
+    divinationTopic: input.divinationTopic ?? "",
   });
 
   const data = new TextEncoder().encode(canonical);

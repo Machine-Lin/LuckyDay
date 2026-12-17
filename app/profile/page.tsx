@@ -7,7 +7,17 @@ import type { BirthTimeMode, Gender } from "@/lib/db";
 import { LOCAL_USER_ID, getBeijingToday } from "@/lib/client";
 import { resetDailyFortune } from "@/services/fortune-service";
 import { SHICHEN_RANGES } from "@/domain/calendar/ganzhi";
-import { PROVINCES, findProvince, normalizeToProvince } from "@/domain/bazi/provinces";
+import {
+  REGIONS,
+  findRegion,
+  findCity,
+  findDistrict,
+  findRegionDistrict,
+  isDirectRegion,
+  districtPath,
+  locateByPath,
+  normalizeToDistrict,
+} from "@/domain/bazi/districts";
 import { computeSolarTime, getTimezoneMeridian } from "@/domain/bazi/solar-time";
 
 const DEFAULT_TIMEZONE = "Asia/Shanghai";
@@ -37,7 +47,7 @@ function daysInMonthOf(year: number, month: number): number {
  * 必填项：出生日期 + 出生时间 + 性别 + 出生地（用户最新口径）。
  * - 出生日期按年/月/日独立下拉选择；
  * - 出生时间支持两种输入：精确时分（默认）/ 模糊时辰区间（隐藏式，点击「不清楚」展开）；
- * - 出生地默认为中国，选择省份后自动由省会经度 + 时区中央经线 + 均时差生成真太阳时；
+ * - 出生地采用「省 → 市 → 区县」三级联动，按所选区县经纬度 + 时区中央经线 + 均时差生成真太阳时（用户最新口径）；
  * - 性别必填，缺失不计算顺逆大运（FR-103）；
  * - 缺时辰不补造时柱、缺日期不进行八字计算（FR-104）。
  */
@@ -52,7 +62,9 @@ export default function ProfilePage() {
   const [birthTime, setBirthTime] = useState(""); // 精确模式：HH:mm:ss
   const [birthTimeMode, setBirthTimeMode] = useState<BirthTimeMode>("PRECISE");
   const [birthHourBranch, setBirthHourBranch] = useState(""); // 模糊模式：时辰地支
-  const [birthPlace, setBirthPlace] = useState(""); // 省份名
+  const [birthRegion, setBirthRegion] = useState(""); // 省级
+  const [birthCity, setBirthCity] = useState(""); // 市级
+  const [birthDistrict, setBirthDistrict] = useState(""); // 区县级
   const [timezone, setTimezone] = useState(DEFAULT_TIMEZONE);
   const [gender, setGender] = useState<Gender | "">("");
   const [years, setYears] = useState<number[]>([]);
@@ -70,7 +82,13 @@ export default function ProfilePage() {
           setBirthHourBranch(row.birth_hour_branch ?? "");
           setTimezone(row.timezone ?? DEFAULT_TIMEZONE);
           setGender(row.gender ?? "");
-          setBirthPlace(normalizeToProvince(row.birth_place ?? ""));
+          // 兼容旧版档案：将省级/城市/区县名统一归一为「省/市/区县」路径后回填三级联动
+          const birthLoc = locateByPath(normalizeToDistrict(row.birth_place ?? ""));
+          if (birthLoc) {
+            setBirthRegion(birthLoc.region.name);
+            setBirthCity(birthLoc.city?.name ?? "");
+            setBirthDistrict(birthLoc.district.name);
+          }
         }
       } catch (e) {
         if (active) setError(e instanceof Error ? e.message : "读取档案失败");
@@ -96,20 +114,29 @@ export default function ProfilePage() {
   }, []);
 
   const { year: birthYear, month: birthMonth, day: birthDay } = parseDateParts(birthDate);
-  const selectedProvince = findProvince(birthPlace);
+  const selectedRegion = findRegion(birthRegion);
+  const selectedCity = findCity(selectedRegion, birthCity);
+  const selectedDistrict = isDirectRegion(selectedRegion)
+    ? findRegionDistrict(selectedRegion, birthDistrict)
+    : findDistrict(selectedCity, birthDistrict);
+  // 省 + 区县齐全时生成完整路径（港澳无市段），作为档案 birth_place 存储值
+  const birthPlace =
+    selectedRegion && selectedDistrict
+      ? districtPath(selectedRegion, isDirectRegion(selectedRegion) ? undefined : selectedCity, selectedDistrict)
+      : "";
 
   // 日期下拉选项数（按已选年/月动态计算，自动处理闰年）
   const dayOptions = birthMonth
     ? daysInMonthOf(Number(birthYear) || YEAR_START, Number(birthMonth))
     : 31;
 
-  // 精确模式 + 已选省份 + 日期/时间齐全时，实时预览真太阳时
+  // 精确模式 + 已选区县 + 日期/时间齐全时，实时预览真太阳时
   const previewSolarTime =
-    birthTimeMode === "PRECISE" && birthDate && birthTime && selectedProvince
+    birthTimeMode === "PRECISE" && birthDate && birthTime && selectedDistrict
       ? computeSolarTime({
           birthDate,
           birthTime,
-          longitude: selectedProvince.longitude,
+          longitude: selectedDistrict.longitude,
           timezoneMeridian: getTimezoneMeridian(timezone),
         })
       : null;
@@ -147,7 +174,7 @@ export default function ProfilePage() {
 
     const isFuzzy = birthTimeMode === "FUZZY";
 
-    // 必填项校验：出生日期 + 出生地 + 性别（用户最新口径）
+    // 必填项校验：出生日期 + 出生地 + 性别（用户最新口径）；出生时间在下方单独校验
     if (!birthDate || !birthPlace || gender === "") {
       setError("请填写出生日期、出生地与性别（必填项）后再保存");
       return;
@@ -162,13 +189,12 @@ export default function ProfilePage() {
       return;
     }
 
-    const province = findProvince(birthPlace);
     const solarTime =
-      !isFuzzy && birthTime && province
+      !isFuzzy && birthTime && selectedDistrict
         ? computeSolarTime({
             birthDate,
             birthTime,
-            longitude: province.longitude,
+            longitude: selectedDistrict.longitude,
             timezoneMeridian: getTimezoneMeridian(timezone),
           }).solarTime
         : null;
@@ -183,8 +209,8 @@ export default function ProfilePage() {
         birth_time_mode: birthTimeMode,
         birth_hour_branch: isFuzzy ? birthHourBranch || null : null,
         birth_place: birthPlace || null,
-        birth_longitude: province ? province.longitude : null,
-        birth_latitude: province ? province.latitude : null,
+        birth_longitude: selectedDistrict ? selectedDistrict.longitude : null,
+        birth_latitude: selectedDistrict ? selectedDistrict.latitude : null,
         solar_time: solarTime,
         timezone: timezone || null,
         gender,
@@ -232,12 +258,30 @@ export default function ProfilePage() {
     }
   };
 
+  // 三级联动：上级变更时清空下级已选项，避免残留无效组合
+  const handleRegionChange = (value: string) => {
+    setBirthRegion(value);
+    setBirthCity("");
+    setBirthDistrict("");
+  };
+
+  const handleCityChange = (value: string) => {
+    setBirthCity(value);
+    setBirthDistrict("");
+  };
+
+  const handleDistrictChange = (value: string) => {
+    setBirthDistrict(value);
+  };
+
   const reset = () => {
     setBirthDate("");
     setBirthTime("");
     setBirthTimeMode("PRECISE");
     setBirthHourBranch("");
-    setBirthPlace("");
+    setBirthRegion("");
+    setBirthCity("");
+    setBirthDistrict("");
     setTimezone(DEFAULT_TIMEZONE);
     setGender("");
     setMessage(null);
@@ -314,23 +358,62 @@ export default function ProfilePage() {
 
             <label className="block">
               <span className="text-xs font-bold uppercase tracking-[0.16em] text-ink">
-                出生地（中国） <span className="text-accent">*</span>
+                出生地（省 / 市 / 区县） <span className="text-accent">*</span>
               </span>
-              <select
-                value={birthPlace}
-                onChange={(e) => setBirthPlace(e.target.value)}
-                className="field mt-2"
-              >
-                <option value="">请选择省份</option>
-                {PROVINCES.map((p) => (
-                  <option key={p.name} value={p.name}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-              {selectedProvince && previewSolarTime && (
+              <div className={`mt-2 grid gap-3 ${isDirectRegion(selectedRegion) ? "grid-cols-2" : "grid-cols-3"}`}>
+                <select
+                  aria-label="出生省份"
+                  value={birthRegion}
+                  onChange={(e) => handleRegionChange(e.target.value)}
+                  className="field"
+                >
+                  <option value="">省份</option>
+                  {REGIONS.map((r) => (
+                    <option key={r.name} value={r.name}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+                {!isDirectRegion(selectedRegion) && (
+                  <select
+                    aria-label="出生城市"
+                    value={birthCity}
+                    onChange={(e) => handleCityChange(e.target.value)}
+                    disabled={!selectedRegion}
+                    className="field"
+                  >
+                    <option value="">城市</option>
+                    {selectedRegion?.cities.map((c) => (
+                      <option key={c.name} value={c.name}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <select
+                  aria-label="出生区县"
+                  value={birthDistrict}
+                  onChange={(e) => handleDistrictChange(e.target.value)}
+                  disabled={!selectedRegion}
+                  className="field"
+                >
+                  <option value="">区县</option>
+                  {isDirectRegion(selectedRegion)
+                    ? selectedRegion?.districts?.map((d) => (
+                        <option key={d.name} value={d.name}>
+                          {d.name}
+                        </option>
+                      ))
+                    : selectedCity?.districts.map((d) => (
+                        <option key={d.name} value={d.name}>
+                          {d.name}
+                        </option>
+                      ))}
+                </select>
+              </div>
+              {selectedDistrict && previewSolarTime && (
                 <span className="mt-2 block text-xs text-ink-muted">
-                  出生地经度 {selectedProvince.longitude}°，真太阳时 {previewSolarTime.solarTime}
+                  出生地经度 {selectedDistrict.longitude}°，真太阳时 {previewSolarTime.solarTime}
                   （校正 {previewSolarTime.offsetMinutes} 分钟）
                 </span>
               )}

@@ -118,12 +118,12 @@ export async function POST(req: Request) {
       status: "FAILED",
       error: message,
     });
-    return fail(err, code);
+    return fail(err, code, message);
   }
 }
 
-function fail(err: unknown, fallbackCode: number): NextResponse {
+function fail(err: unknown, fallbackCode: number, fallbackMessage = "invalid request"): NextResponse {
   const code = err instanceof RelayError ? err.code : fallbackCode;
-  const message = err instanceof RelayError ? err.message : "invalid request";
+  const message = err instanceof RelayError ? err.message : fallbackMessage;
   return NextResponse.json({ code, message, data: null }, { status: code === 10001 ? 400 : 200 });
 }
