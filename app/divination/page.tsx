@@ -132,9 +132,9 @@ export default function DivinationPage() {
 
   if (phase === "report" && report) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-14">
+      <main className="mx-auto w-full max-w-5xl px-5 py-12 sm:px-6 sm:py-20">
         <ReportView kind="divination" data={report} />
-        <div className="mt-10 flex justify-center border-t border-rule pt-8">
+        <div className="mt-12 flex justify-center border-t border-rule pt-10">
           <button type="button" onClick={reset} className="btn btn-outline">
             再占一卦
           </button>
@@ -144,32 +144,34 @@ export default function DivinationPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-14">
-      <header className="border-b border-rule pb-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ink-muted">
-          Divination
+    <main className="mx-auto w-full max-w-5xl px-5 py-12 sm:px-6 sm:py-20">
+      <header className="border-b border-rule pb-12 text-center">
+        <p className="text-left text-xs font-bold uppercase tracking-[0.25em] text-ink-muted">
+          Divination · 专项占卜
         </p>
-        <h1 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
+        <h1 className="mt-4 font-display text-4xl font-black leading-[0.95] tracking-tight text-ink sm:text-[65px]">
           专项占卜
         </h1>
-        <p className="mt-3 text-sm text-ink-muted">
+        <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-ink-muted">
           针对具体事项（面试、合作、出行等）随时起卦，不限制次数
         </p>
       </header>
 
       {phase === "idle" ? (
-        <section className="mt-10 border-b border-rule pb-10">
+        <section className="mt-12 border-b border-rule pb-12 text-center">
           <label className="block">
-            <span className="text-sm font-medium text-ink">占卜事项</span>
+            <span className="text-xs font-bold uppercase tracking-[0.16em] text-ink">
+              占卜事项
+            </span>
             <input
               type="text"
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
               placeholder="例如：这次面试的结果如何？"
-              className="field mt-2"
+              className="field mt-2 text-left"
             />
           </label>
-          <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm">
             <label className="flex items-center gap-2 text-ink">
               <input type="radio" checked={mode === "RANDOM"} onChange={() => setMode("RANDOM")} />
               随机投币
@@ -186,12 +188,12 @@ export default function DivinationPage() {
           </button>
         </section>
       ) : (
-        <section className="mt-10">
-          <div className="flex items-center justify-between gap-4 border-b border-rule pb-4">
-            <h2 className="font-display text-base font-semibold text-ink">
+        <section className="mt-12">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-4">
+            <h2 className="min-w-0 text-xs font-bold uppercase tracking-[0.2em] text-ink">
               占卜：{session?.divinationTopic}
             </h2>
-            <span className="text-sm text-ink-muted">
+            <span className="shrink-0 text-sm text-ink-muted">
               已投 {doneCount}/6 {mode === "MANUAL" ? "（手动）" : "（随机）"}
             </span>
           </div>
@@ -222,7 +224,7 @@ export default function DivinationPage() {
       {confirmOpen && session && (
         <div className="fixed inset-0 z-10 flex items-center justify-center bg-night/40 px-4">
           <div className="w-full max-w-md border border-rule bg-canvas p-6">
-            <h3 className="font-display text-base font-semibold text-ink">卦象确认</h3>
+            <h3 className="font-display text-base font-black text-ink">卦象确认</h3>
             <dl className="mt-5 divide-y divide-rule text-sm">
               <div className="flex justify-between py-2.5">
                 <dt className="text-ink-muted">本卦</dt>
@@ -244,7 +246,7 @@ export default function DivinationPage() {
             <p className="mt-4 text-xs leading-relaxed text-ink-muted">
               隐私说明：生成白话解读时，脱敏后的结构化内容会发送至云端 AI，离开设备后仅用于本次解读。
             </p>
-            <div className="mt-6 flex gap-3">
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <button
                 type="button"
                 onClick={() => setConfirmOpen(false)}

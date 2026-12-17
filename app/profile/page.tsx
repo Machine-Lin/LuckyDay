@@ -247,26 +247,26 @@ export default function ProfilePage() {
   const missingRequired = !birthDate || !birthPlace || gender === "";
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-14">
-      <header className="border-b border-rule pb-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ink-muted">
-          Profile
+    <main className="mx-auto w-full max-w-5xl px-5 py-12 sm:px-6 sm:py-20">
+      <header className="border-b border-rule pb-12 text-center">
+        <p className="text-left text-xs font-bold uppercase tracking-[0.25em] text-ink-muted">
+          Profile · 个人档案
         </p>
-        <h1 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
+        <h1 className="mt-4 font-display text-4xl font-black leading-[0.95] tracking-tight text-ink sm:text-[65px]">
           个人档案
         </h1>
-        <p className="mt-3 text-sm text-ink-muted">
+        <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-ink-muted">
           出生信息修改后记录出生档案版本，历史报告不受影响
         </p>
       </header>
 
       {loading ? (
-        <p className="mt-8 text-sm text-ink-muted">正在读取档案…</p>
+        <p className="mt-12 text-sm text-ink-muted">正在读取档案…</p>
       ) : (
-        <section className="mt-10">
+        <section className="mt-12">
           <div className="space-y-8">
             <div>
-              <span className="text-sm font-medium text-ink">
+              <span className="text-xs font-bold uppercase tracking-[0.16em] text-ink">
                 出生日期 <span className="text-accent">*</span>
               </span>
               <div className="mt-2 grid grid-cols-3 gap-3">
@@ -313,7 +313,7 @@ export default function ProfilePage() {
             </div>
 
             <label className="block">
-              <span className="text-sm font-medium text-ink">
+              <span className="text-xs font-bold uppercase tracking-[0.16em] text-ink">
                 出生地（中国） <span className="text-accent">*</span>
               </span>
               <select
@@ -337,7 +337,7 @@ export default function ProfilePage() {
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium text-ink">
+              <span className="text-xs font-bold uppercase tracking-[0.16em] text-ink">
                 性别 <span className="text-accent">*</span>
               </span>
               <select
@@ -354,7 +354,7 @@ export default function ProfilePage() {
             </label>
 
             <div>
-              <span className="text-sm font-medium text-ink">
+              <span className="text-xs font-bold uppercase tracking-[0.16em] text-ink">
                 出生时间 <span className="text-accent">*</span>
               </span>
 
@@ -405,7 +405,7 @@ export default function ProfilePage() {
             </div>
 
             <label className="block">
-              <span className="text-sm font-medium text-ink">时区（默认北京）</span>
+              <span className="text-xs font-bold uppercase tracking-[0.16em] text-ink">时区（默认北京）</span>
               <select
                 value={timezone}
                 onChange={(e) => setTimezone(e.target.value)}

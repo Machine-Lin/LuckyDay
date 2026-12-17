@@ -41,25 +41,27 @@ export default function HistoryPage() {
   }, []);
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-14">
-      <header className="border-b border-rule pb-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ink-muted">
-          History
+    <main className="mx-auto w-full max-w-5xl px-5 py-12 sm:px-6 sm:py-20">
+      <header className="border-b border-rule pb-12 text-center">
+        <p className="text-left text-xs font-bold uppercase tracking-[0.25em] text-ink-muted">
+          History · 历史记录
         </p>
-        <h1 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
+        <h1 className="mt-4 font-display text-4xl font-black leading-[0.95] tracking-tight text-ink sm:text-[65px]">
           历史记录
         </h1>
-        <p className="mt-3 text-sm text-ink-muted">历史报告不可变，保留生成时快照</p>
+        <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-ink-muted">
+          历史报告不可变，保留生成时快照
+        </p>
       </header>
 
-      {error && <p className="mt-8 text-sm text-accent">{error}</p>}
+      {error && <p className="mt-12 text-sm text-accent">{error}</p>}
 
       {loading ? (
-        <p className="mt-8 text-sm text-ink-muted">正在读取历史…</p>
+        <p className="mt-12 text-sm text-ink-muted">正在读取历史…</p>
       ) : (
         <>
-          <section className="mt-10">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-ink-muted">
+          <section className="mt-12">
+            <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-ink-muted">
               每日运势
             </h2>
             {dailies.length === 0 ? (
@@ -69,9 +71,9 @@ export default function HistoryPage() {
             ) : (
               <ul className="mt-2 divide-y divide-rule border-y border-rule">
                 {dailies.map((d) => (
-                  <li key={d.id} className="flex items-center justify-between gap-4 py-4">
+                  <li key={d.id} className="flex items-center justify-between gap-4 py-5">
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-ink">{d.fortuneDate}</p>
+                      <p className="font-display text-lg font-bold text-ink">{d.fortuneDate}</p>
                       <p className="mt-1 truncate text-sm text-ink-muted">
                         {d.ruleResult.fortune.overall}
                       </p>
@@ -88,8 +90,8 @@ export default function HistoryPage() {
             )}
           </section>
 
-          <section className="mt-10">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-ink-muted">
+          <section className="mt-12">
+            <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-ink-muted">
               专项占卜
             </h2>
             {divinations.length === 0 ? (
@@ -99,9 +101,11 @@ export default function HistoryPage() {
             ) : (
               <ul className="mt-2 divide-y divide-rule border-y border-rule">
                 {divinations.map((d) => (
-                  <li key={d.id} className="flex items-center justify-between gap-4 py-4">
+                  <li key={d.id} className="flex items-center justify-between gap-4 py-5">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-ink">{d.divinationTopic}</p>
+                      <p className="truncate font-display text-base font-bold text-ink">
+                        {d.divinationTopic}
+                      </p>
                       <p className="mt-1 truncate text-sm text-ink-muted">
                         {d.fortuneDate} · {d.ruleResult.fortune.overall}
                       </p>

@@ -18,7 +18,7 @@ const DIMENSIONS = [
 /** 分区标签：小号字距拉开，统一所有区块的标题层级 */
 function SectionLabel({ children }: { children: ReactNode }) {
   return (
-    <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-ink-muted">
+    <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-ink-muted">
       {children}
     </h2>
   );
@@ -75,24 +75,15 @@ export default function ReportView({
   return (
     <article>
       {/* 报告头：层级最高的标题 + 日期元信息 */}
-      <header>
-        <div className="flex items-start justify-between gap-6">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ink-muted">
-              {kind === "daily" ? "Daily Report" : "Divination Report"}
-            </p>
-            <h1 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
-              {kind === "daily" ? "今日运势" : (divinationTopic ?? "专项占卜")}
-            </h1>
-          </div>
-          {data.isDegraded && (
-            <span className="inline-flex shrink-0 items-center gap-2 border border-accent/40 px-2.5 py-1 text-xs font-medium text-accent">
-              <span className="h-1.5 w-1.5 bg-accent" aria-hidden />
-              本地解读（AI 降级）
-            </span>
-          )}
-        </div>
-        <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-muted">
+      <header className="border-b border-rule pb-12 text-center">
+        <p className="text-left text-xs font-bold uppercase tracking-[0.25em] text-ink-muted">
+          {kind === "daily" ? "Daily Report" : "Divination Report"} ·{" "}
+          {kind === "daily" ? "每日报告" : "占卜报告"}
+        </p>
+        <h1 className="mt-4 font-display text-4xl font-black leading-[0.95] tracking-tight text-ink sm:text-6xl">
+          {kind === "daily" ? "今日运势" : (divinationTopic ?? "专项占卜")}
+        </h1>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-ink-muted">
           <span>{huangli.solarDate}</span>
           <span aria-hidden className="text-rule">/</span>
           <span>农历 {huangli.lunarDate}</span>
@@ -101,26 +92,33 @@ export default function ReportView({
             {huangli.ganzhi.year}年 {huangli.ganzhi.month}月 {huangli.ganzhi.day}日
           </span>
         </div>
+        {data.isDegraded && (
+          <p className="mt-5 inline-flex items-center gap-2 border border-accent/40 px-2.5 py-1 text-xs font-medium text-accent">
+            <span className="h-1.5 w-1.5 bg-accent" aria-hidden />
+            本地解读（AI 降级）
+          </p>
+        )}
       </header>
 
-      {/* 总体运势：视觉重心，以更粗的上边框锚定 */}
-      <section className="mt-10 border-t-2 border-ink pt-8">
+      {/* 总体运势：视觉重心 */}
+      <section className="mt-12 pt-8">
         <SectionLabel>总体运势</SectionLabel>
-        <p className="mt-4 font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+        <p className="mt-4 font-display text-3xl font-black tracking-tight text-ink sm:text-5xl">
           {rule.fortune.overall}
         </p>
         {ai?.overall && (
-          <div className="mt-5 space-y-4 font-serif text-base leading-relaxed text-ink-soft">
+          <div className="mt-6 space-y-4 text-base leading-relaxed text-ink-soft">
             {ai.overall.action_suggestion ? (
               <p>
-                <span className="inline-block border border-rule bg-canvas-soft px-2.5 py-0.5 text-sm font-medium text-ink">
-                  建议：{ai.overall.action_suggestion}
+                <span className="mr-2 inline-block border border-rule bg-canvas-soft px-2 py-0.5 text-sm font-medium text-ink">
+                  建议
                 </span>
+                {ai.overall.action_suggestion}
               </p>
             ) : null}
             {ai.overall.caution ? (
               <div className="flex items-start gap-3 border-l-2 border-accent pl-4">
-                <span className="shrink-0 font-sans text-sm font-medium text-accent">注意</span>
+                <span className="shrink-0 text-sm font-bold text-accent">注意</span>
                 <p>{ai.overall.caution}</p>
               </div>
             ) : null}
@@ -128,30 +126,30 @@ export default function ReportView({
         )}
       </section>
 
-      {/* 分维度解读：每个维度左右排列，标签如书签，整体竖向堆叠 */}
-      <section className="mt-10 border-t border-rule pt-8">
+      {/* 分维度解读：扁平双栏卡片网格，标签与结论以细线分隔 */}
+      <section className="mt-12 border-t border-rule pt-8">
         <SectionLabel>分维度解读</SectionLabel>
-        <div className="mt-5 space-y-3">
+        <div className="mt-6 grid gap-6 sm:grid-cols-2">
           {DIMENSIONS.map(({ key, label }) => {
             const dim = ai?.dimensions[key];
             return (
-              <div key={key} className="flex items-stretch gap-4 border border-rule bg-canvas p-4">
-                <div className="flex w-16 shrink-0 items-center justify-center border-r border-rule pr-4">
-                  <h3 className="font-display text-sm font-semibold tracking-widest text-ink">{label}</h3>
-                </div>
-                <div className="min-w-0 flex-1">
-                  <span className="inline-block border border-rule bg-canvas-soft px-2.5 py-0.5 text-xs font-medium text-ink">
+              <div key={key} className="border border-rule p-5">
+                <div className="flex items-center justify-between gap-3 border-b border-rule pb-3">
+                  <h3 className="font-display text-sm font-bold tracking-widest text-ink">
+                    {label}
+                  </h3>
+                  <span className="border border-rule bg-canvas-soft px-2 py-0.5 text-xs font-medium text-ink">
                     {rule.fortune[key]}
                   </span>
-                  {dim && (
-                    <div className="mt-2 space-y-1.5 font-serif text-sm leading-relaxed text-ink-soft">
-                      {dim.explanation ? <p>{dim.explanation}</p> : null}
-                      {dim.action_suggestion ? (
-                        <p className="font-bold">建议：{dim.action_suggestion}</p>
-                      ) : null}
-                    </div>
-                  )}
                 </div>
+                {dim && (
+                  <div className="mt-3 space-y-1.5 text-sm leading-relaxed text-ink-soft">
+                    {dim.explanation ? <p>{dim.explanation}</p> : null}
+                    {dim.action_suggestion ? (
+                      <p className="font-bold">建议：{dim.action_suggestion}</p>
+                    ) : null}
+                  </div>
+                )}
               </div>
             );
           })}
@@ -159,18 +157,18 @@ export default function ReportView({
       </section>
 
       {/* 卦象 + 黄历：并排双栏，中间以竖线分隔 */}
-      <div className="mt-10 grid gap-8 border-t border-rule pt-8 sm:grid-cols-2 sm:gap-0">
+      <div className="mt-12 grid gap-8 border-t border-rule pt-8 sm:grid-cols-2 sm:gap-0">
         <section className="sm:border-r sm:border-rule sm:pr-8">
           <SectionLabel>卦象</SectionLabel>
           <div className="mt-6 grid grid-cols-2">
             <div className="flex flex-col items-center">
               <HexagramFigure flips={flips} variant="original" />
-              <p className="mt-3 font-display text-base font-semibold text-ink">{liuyao.original}</p>
+              <p className="mt-3 font-display text-base font-bold text-ink">{liuyao.original}</p>
               <p className="mt-0.5 text-xs text-ink-muted">本卦</p>
             </div>
             <div className="flex flex-col items-center border-l border-rule">
               <HexagramFigure flips={flips} variant="changing" />
-              <p className="mt-3 font-display text-base font-semibold text-ink">{liuyao.changing}</p>
+              <p className="mt-3 font-display text-base font-bold text-ink">{liuyao.changing}</p>
               <p className="mt-0.5 text-xs text-ink-muted">变卦</p>
             </div>
           </div>
@@ -191,23 +189,29 @@ export default function ReportView({
           <SectionLabel>黄历</SectionLabel>
           <div className="mt-5 flex flex-wrap gap-2">
             {huangli.jianChu ? (
-              <span className="border border-rule px-2 py-0.5 text-xs text-ink-soft">建除 · {huangli.jianChu}</span>
+              <span className="border border-rule px-2 py-0.5 text-xs text-ink-soft">
+                建除 · {huangli.jianChu}
+              </span>
             ) : null}
             {huangli.zhiShen ? (
-              <span className="border border-rule px-2 py-0.5 text-xs text-ink-soft">值神 · {huangli.zhiShen}</span>
+              <span className="border border-rule px-2 py-0.5 text-xs text-ink-soft">
+                值神 · {huangli.zhiShen}
+              </span>
             ) : null}
             {huangli.solarTerms ? (
-              <span className="border border-rule px-2 py-0.5 text-xs text-ink-soft">节气 · {huangli.solarTerms}</span>
+              <span className="border border-rule px-2 py-0.5 text-xs text-ink-soft">
+                节气 · {huangli.solarTerms}
+              </span>
             ) : null}
           </div>
           <div className="mt-6 space-y-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-muted">宜</p>
-              <p className="mt-1.5 font-serif text-sm leading-relaxed text-ink-soft">{huangli.yi.join("、")}</p>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-ink-muted">宜</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{huangli.yi.join("、")}</p>
             </div>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-muted">忌</p>
-              <p className="mt-1.5 font-serif text-sm leading-relaxed text-ink-soft">{huangli.ji.join("、")}</p>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-ink-muted">忌</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{huangli.ji.join("、")}</p>
             </div>
             {huangli.chongSha ? (
               <p className="text-sm">
@@ -220,7 +224,7 @@ export default function ReportView({
       </div>
 
       {/* 依据：折叠面板 + 命中规则 + 口径说明 */}
-      <section className="mt-10 border-t border-rule pt-8">
+      <section className="mt-12 border-t border-rule pt-8">
         <SectionLabel>推算依据</SectionLabel>
 
         <div className="mt-5">
@@ -236,11 +240,11 @@ export default function ReportView({
                       <span className="text-ink-muted">{ev.ruleId}</span>
                       {ev.edition ? <span className="text-ink-muted">版本：{ev.edition}</span> : null}
                     </div>
-                    <p className="mt-3 border-l-2 border-rule pl-3 font-serif text-sm leading-relaxed text-ink">
+                    <p className="mt-3 border-l-2 border-rule pl-3 text-sm leading-relaxed text-ink">
                       {ev.text}
                     </p>
                     {ev.plainExplanation ? (
-                      <p className="mt-2 font-serif text-sm leading-relaxed text-ink-muted">
+                      <p className="mt-2 text-sm leading-relaxed text-ink-muted">
                         {ev.plainExplanation}
                       </p>
                     ) : null}
@@ -260,11 +264,11 @@ export default function ReportView({
 
         {rule.hitRules && rule.hitRules.length > 0 && (
           <div className="mt-8">
-            <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-muted">命中规则</h3>
+            <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-ink-muted">命中规则</h3>
             <ul className="mt-3 space-y-1.5 text-sm">
               {rule.hitRules.map((r) => (
                 <li key={r.ruleId} className="text-ink-soft">
-                  <span className="font-medium text-ink">{r.ruleId}</span> {r.ruleName}：
+                  <span className="font-bold text-ink">{r.ruleId}</span> {r.ruleName}：
                   {r.conclusion}
                 </li>
               ))}
@@ -274,7 +278,7 @@ export default function ReportView({
 
         {rule.caliberNotes && rule.caliberNotes.length > 0 && (
           <div className="mt-8">
-            <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-muted">口径说明</h3>
+            <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-ink-muted">口径说明</h3>
             <ul className="mt-3 list-inside list-disc space-y-1 text-sm text-ink-soft">
               {rule.caliberNotes.map((n, i) => (
                 <li key={i}>{n}</li>

@@ -48,7 +48,7 @@ function ReportBody() {
 
   if (loading) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-14">
+      <main className="mx-auto w-full max-w-5xl px-5 py-12 sm:px-6 sm:py-20">
         <p className="text-sm text-ink-muted">正在读取报告…</p>
       </main>
     );
@@ -56,7 +56,7 @@ function ReportBody() {
 
   if (error) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-14">
+      <main className="mx-auto w-full max-w-5xl px-5 py-12 sm:px-6 sm:py-20">
         <p className="text-sm text-accent">{error}</p>
       </main>
     );
@@ -64,14 +64,14 @@ function ReportBody() {
 
   if (!view) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-14">
+      <main className="mx-auto w-full max-w-5xl px-5 py-12 sm:px-6 sm:py-20">
         <p className="text-sm text-ink-muted">未找到对应报告，可能已被清除或参数无效。</p>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-14">
+    <main className="mx-auto w-full max-w-5xl px-5 py-12 sm:px-6 sm:py-20">
       <ReportView kind={view.kind} data={view.data} />
     </main>
   );

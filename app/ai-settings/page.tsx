@@ -1,4 +1,4 @@
-git"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 
@@ -103,29 +103,31 @@ export default function AiSettingsPage() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-14">
-      <header className="border-b border-rule pb-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ink-muted">
-          AI Settings
+    <main className="mx-auto w-full max-w-5xl px-5 py-12 sm:px-6 sm:py-20">
+      <header className="border-b border-rule pb-12 text-center">
+        <p className="text-left text-xs font-bold uppercase tracking-[0.25em] text-ink-muted">
+          AI Settings · AI 设置
         </p>
-        <h1 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
+        <h1 className="mt-4 font-display text-4xl font-black leading-[0.95] tracking-tight text-ink sm:text-[65px]">
           AI 设置
         </h1>
-        <p className="mt-3 text-sm text-ink-muted">
+        <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-ink-muted">
           配置 AI 解读使用的模型服务；密钥仅存服务端，不写死在代码与配置文件中
         </p>
-        <p className="mt-3 border-l-2 border-rule pl-3 text-xs leading-relaxed text-ink-muted">
+        <p className="mx-auto mt-4 max-w-xl border-l-2 border-rule pl-4 text-left text-xs leading-relaxed text-ink-muted">
           说明：本应用已内部配置 DeepSeek API 密钥，开箱即可使用；若你在此自行填写密钥，将优先使用你的密钥，内部密钥自动停止调用。
         </p>
       </header>
 
       {loading ? (
-        <p className="mt-8 text-sm text-ink-muted">正在读取配置…</p>
+        <p className="mt-12 text-sm text-ink-muted">正在读取配置…</p>
       ) : (
-        <section className="mt-10">
+        <section className="mt-12">
           <div className="space-y-8">
             <label className="block">
-              <span className="text-sm font-medium text-ink">模型服务</span>
+              <span className="text-xs font-bold uppercase tracking-[0.16em] text-ink">
+                模型服务
+              </span>
               <select
                 value={provider}
                 onChange={(e) => handleProviderChange(e.target.value)}
@@ -140,7 +142,7 @@ export default function AiSettingsPage() {
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium text-ink">API 密钥</span>
+              <span className="text-xs font-bold uppercase tracking-[0.16em] text-ink">API 密钥</span>
               <input
                 type="password"
                 value={apiKey}
@@ -155,7 +157,7 @@ export default function AiSettingsPage() {
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium text-ink">接口地址（Base URL）</span>
+              <span className="text-xs font-bold uppercase tracking-[0.16em] text-ink">接口地址（Base URL）</span>
               <input
                 type="text"
                 value={baseUrl}
@@ -166,7 +168,7 @@ export default function AiSettingsPage() {
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium text-ink">模型名称</span>
+              <span className="text-xs font-bold uppercase tracking-[0.16em] text-ink">模型名称</span>
               <input
                 type="text"
                 value={modelName}
@@ -177,7 +179,7 @@ export default function AiSettingsPage() {
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium text-ink">超时（毫秒）</span>
+              <span className="text-xs font-bold uppercase tracking-[0.16em] text-ink">超时（毫秒）</span>
               <input
                 type="number"
                 min={1000}

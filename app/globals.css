@@ -1,25 +1,26 @@
 @import "tailwindcss";
 
-/* Tailwind v4 主题注册：编辑式极简 / 瑞士排版色板（米白底、近黑墨色、深红仅作状态反馈） */
+/* Tailwind v4 主题注册：瑞士国际主义排版风格
+   纯白底 · 近黑墨色 · 中性灰 · 单一深红强调 · 严格网格与细分割线 */
 @theme {
-  --color-canvas: #f3f1ea;
-  --color-canvas-soft: #eae8e2;
-  --color-ink: #000000;
-  --color-ink-soft: #323232;
-  --color-ink-muted: #4b4b4b;
-  --color-night: #141412;
-  --color-night-text: #fcfcfd;
-  --color-accent: #c8102e;
-  --color-rule: #d4d2cc;
+  --color-canvas: #ffffff;
+  --color-canvas-soft: #f1f1f1;
+  --color-ink: #080808;
+  --color-ink-soft: #080808;
+  --color-ink-muted: #777777;
+  --color-night: #050505;
+  --color-night-text: #ffffff;
+  --color-accent: #c90016;
+  --color-rule: #a6a6a6;
 
   --font-sans:
-    var(--font-host-grotesk), "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    var(--font-inter), "Helvetica Neue", Helvetica, Arial,
+    "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei",
     system-ui, sans-serif;
   --font-display:
-    var(--font-host-grotesk), "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    var(--font-inter), "Helvetica Neue", Helvetica, Arial,
+    "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei",
     system-ui, sans-serif;
-  --font-serif:
-    var(--font-eb-garamond), "Songti SC", "Noto Serif SC", "SimSun", serif;
 }
 
 html {
@@ -52,11 +53,11 @@ input[type="checkbox"] {
     gap: 0.5rem;
     border: 1px solid transparent;
     border-radius: 0;
-    padding: 0.625rem 1.25rem;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-    font-weight: 500;
-    letter-spacing: 0.01em;
+    padding: 0.75rem 1.5rem;
+    font-size: 0.8125rem;
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: 0.04em;
     white-space: nowrap;
     cursor: pointer;
     transition:
@@ -80,12 +81,12 @@ input[type="checkbox"] {
     color: var(--color-night-text);
   }
   .btn-primary:hover:not(:disabled) {
-    background: #2b2b27;
-    border-color: #2b2b27;
+    background: #1f1f1f;
+    border-color: #1f1f1f;
   }
   .btn-primary:active:not(:disabled) {
-    background: #000000;
-    border-color: #000000;
+    background: var(--color-ink);
+    border-color: var(--color-ink);
   }
 
   .btn-outline {

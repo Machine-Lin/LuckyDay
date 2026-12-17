@@ -48,7 +48,7 @@ export default function CoinFlipButton({
   };
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       <div className="flex gap-1.5">
         {sides.map((s, i) => (
           <button

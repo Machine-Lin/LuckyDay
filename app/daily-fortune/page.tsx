@@ -135,32 +135,34 @@ export default function DailyFortunePage() {
 
   if (phase === "report" && report) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-14">
+      <main className="mx-auto w-full max-w-5xl px-5 py-12 sm:px-6 sm:py-20">
         <ReportView kind="daily" data={report} />
       </main>
     );
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-6 sm:py-14">
-      <header className="border-b border-rule pb-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ink-muted">
-          Daily Fortune
+    <main className="mx-auto w-full max-w-5xl px-5 py-12 sm:px-6 sm:py-20">
+      <header className="border-b border-rule pb-12 text-center">
+        <p className="text-left text-xs font-bold uppercase tracking-[0.25em] text-ink-muted">
+          Daily Fortune · 每日运势起卦
         </p>
-        <h1 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
+        <h1 className="mt-4 font-display text-4xl font-black leading-[0.95] tracking-tight text-ink sm:text-[65px]">
           每日运势起卦
         </h1>
-        <p className="mt-3 text-sm text-ink-muted">
+        <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-ink-muted">
           六次投币 → 确认卦象 → 当天第一卦锁定为今日运势
         </p>
       </header>
 
       {phase === "loading" ? (
-        <p className="mt-8 text-sm text-ink-muted">正在读取起卦状态…</p>
+        <p className="mt-12 text-sm text-ink-muted">正在读取起卦状态…</p>
       ) : phase === "exists" ? (
-        <section className="mt-10 border-b border-rule pb-10">
-          <h2 className="font-display text-base font-semibold text-ink">今日运势已生成并锁定</h2>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-muted">
+        <section className="mt-12 border-b border-rule pb-12 text-center">
+          <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-ink-muted">
+            今日运势已生成并锁定
+          </h2>
+          <p className="mx-auto mt-6 max-w-xl text-sm leading-relaxed text-ink-muted">
             当天第一卦已锁定，之后的起卦不改变该报告。
           </p>
           <button type="button" onClick={() => setPhase("report")} className="btn btn-primary mt-8">
@@ -168,12 +170,14 @@ export default function DailyFortunePage() {
           </button>
         </section>
       ) : phase === "ready" ? (
-        <section className="mt-10 border-b border-rule pb-10">
-          <h2 className="font-display text-base font-semibold text-ink">开始每日运势起卦</h2>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-muted">
+        <section className="mt-12 border-b border-rule pb-12 text-center">
+          <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-ink-muted">
+            开始每日运势起卦
+          </h2>
+          <p className="mx-auto mt-6 max-w-xl text-sm leading-relaxed text-ink-muted">
             六次投币自下而上成卦，确认后当天第一卦即锁定为今日运势报告。
           </p>
-          <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm">
             <label className="flex items-center gap-2 text-ink">
               <input
                 type="radio"
@@ -197,10 +201,10 @@ export default function DailyFortunePage() {
           </button>
         </section>
       ) : (
-        <section className="mt-10">
-          <div className="flex items-center justify-between gap-4 border-b border-rule pb-4">
-            <h2 className="font-display text-base font-semibold text-ink">起卦中</h2>
-            <span className="text-sm text-ink-muted">
+        <section className="mt-12">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-4">
+            <h2 className="min-w-0 text-xs font-bold uppercase tracking-[0.2em] text-ink">起卦中</h2>
+            <span className="shrink-0 text-sm text-ink-muted">
               已投 {doneCount}/6 {mode === "MANUAL" ? "（手动）" : "（随机）"}
             </span>
           </div>
@@ -231,7 +235,7 @@ export default function DailyFortunePage() {
       {confirmOpen && session && (
         <div className="fixed inset-0 z-10 flex items-center justify-center bg-night/40 px-4">
           <div className="w-full max-w-md border border-rule bg-canvas p-6">
-            <h3 className="font-display text-base font-semibold text-ink">卦象确认</h3>
+            <h3 className="font-display text-base font-black text-ink">卦象确认</h3>
             <dl className="mt-5 divide-y divide-rule text-sm">
               <div className="flex justify-between py-2.5">
                 <dt className="text-ink-muted">本卦</dt>
@@ -256,7 +260,7 @@ export default function DailyFortunePage() {
             <p className="mt-2 text-xs leading-relaxed text-ink-muted">
               隐私说明：生成白话解读时，脱敏后的结构化内容会发送至云端 AI，离开设备后仅用于本次解读。
             </p>
-            <div className="mt-6 flex gap-3">
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <button
                 type="button"
                 onClick={() => setConfirmOpen(false)}

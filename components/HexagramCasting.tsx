@@ -37,13 +37,13 @@ export default function HexagramCasting({
       {flips.map((flip, i) => {
         const index = i + 1;
         return (
-          <li key={index} className="flex min-h-12 items-center justify-between gap-3 py-3">
+          <li key={index} className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
             <span className="text-sm text-ink">
               第 {index} 爻
               <span className="ml-1 text-xs text-ink-muted">自下而上</span>
             </span>
             {flip ? (
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <span className="text-sm text-ink">
                   {flip.yinYang === "YANG" ? "阳爻（—）" : "阴爻（--）"}
                   {flip.moving ? <span className="ml-1 text-accent">动爻</span> : null}
