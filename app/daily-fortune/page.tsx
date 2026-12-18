@@ -14,6 +14,7 @@ import { getDbClient, isProfileComplete } from "@/lib/db";
 import { LOCAL_USER_ID, getBeijingToday } from "@/lib/client";
 import HexagramCasting from "@/components/HexagramCasting";
 import ReportView from "@/components/ReportView";
+import TaijiLoader from "@/components/TaijiLoader";
 
 type CoinMode = "MANUAL" | "RANDOM";
 
@@ -121,11 +122,11 @@ export default function DailyFortunePage() {
   const confirm = async () => {
     if (!session) return;
     setError(null);
+    setConfirmOpen(false);
     setPhase("confirming");
     try {
       const generated = await confirmHexagram(session.id);
       setReport(generated);
-      setConfirmOpen(false);
       setPhase("report");
     } catch (e) {
       setError(e instanceof Error ? e.message : "生成报告失败");
@@ -233,8 +234,8 @@ export default function DailyFortunePage() {
       {error && <p className="mt-6 text-sm text-accent">{error}</p>}
 
       {confirmOpen && session && (
-        <div className="fixed inset-0 z-10 flex items-center justify-center bg-night/40 px-4">
-          <div className="w-full max-w-md border border-rule bg-canvas p-6">
+        <div className="modal-enter fixed inset-0 z-10 flex items-center justify-center bg-night/40 px-4">
+          <div className="modal-panel-enter w-full max-w-md border border-rule bg-canvas p-6">
             <h3 className="font-display text-base font-black text-ink">卦象确认</h3>
             <dl className="mt-5 divide-y divide-rule text-sm">
               <div className="flex justify-between py-2.5">
@@ -279,6 +280,12 @@ export default function DailyFortunePage() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {phase === "confirming" && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-muted/40">
+          <TaijiLoader />
         </div>
       )}
     </main>

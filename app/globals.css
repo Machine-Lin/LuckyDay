@@ -63,8 +63,12 @@ input[type="checkbox"] {
     transition:
       background-color 0.15s ease,
       border-color 0.15s ease,
-      color 0.15s ease;
+      color 0.15s ease,
+      transform 0.15s ease;
     -webkit-tap-highlight-color: transparent;
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(1px) scale(0.98);
   }
   .btn:focus-visible {
     outline: 2px solid var(--color-ink);
@@ -127,22 +131,281 @@ input[type="checkbox"] {
   }
 }
 
-/* 投币轻量动效：硬币翻转/落定 */
+/* 投币动效：硬币正反摇动 / 落定（§4.1） */
 .coin {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  perspective: 400px;
 }
 
-@keyframes coin-flip {
+.coin-inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateY(var(--final-rot, 0deg));
+  transition: transform 0.25s ease;
+}
+
+.coin-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.coin-face-back {
+  transform: rotateY(180deg);
+}
+
+/* 正反摇动：多次翻转后落在最终正反面（--final-rot 决定落定朝向） */
+@keyframes coin-shake {
   0% {
     transform: rotateY(0deg);
   }
+  16% {
+    transform: rotateY(180deg);
+  }
+  33% {
+    transform: rotateY(0deg);
+  }
+  50% {
+    transform: rotateY(180deg);
+  }
+  66% {
+    transform: rotateY(0deg);
+  }
+  83% {
+    transform: rotateY(180deg);
+  }
   100% {
-    transform: rotateY(360deg);
+    transform: rotateY(var(--final-rot, 0deg));
   }
 }
 
-.coin-toss {
-  animation: coin-flip 0.42s ease-in-out;
+.coin.is-shaking .coin-inner {
+  animation: coin-shake var(--shake-duration, 0.8s) ease-in-out both;
+}
+
+/* 太极八卦加载动画（§2.4.3 生成中） */
+.taiji-loader {
+  position: relative;
+  width: 128px;
+  height: 128px;
+}
+
+.taiji-trigram {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--color-ink);
+}
+
+.taiji-symbol {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  animation: taiji-spin 2.4s linear infinite;
+}
+
+.taiji-base {
+  fill: var(--color-canvas);
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
+}
+
+.taiji-dark {
+  fill: var(--color-ink);
+}
+
+.taiji-dark-dot {
+  fill: var(--color-ink);
+}
+
+.taiji-light-dot {
+  fill: var(--color-canvas);
+}
+
+@keyframes taiji-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 一键回到顶部按钮（报告页右下角） */
+.scroll-top {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 40;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-rule);
+  border-radius: 9999px;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(16px);
+  pointer-events: none;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    opacity 0.3s ease,
+    transform 0.3s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.scroll-top.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.scroll-top:hover {
+  border-color: var(--color-ink);
+}
+
+.scroll-top:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.scroll-top-arrow {
+  transition: opacity 0.2s ease;
+}
+
+.scroll-top-taiji {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.scroll-top:hover .scroll-top-arrow {
+  opacity: 0;
+}
+
+.scroll-top:hover .scroll-top-taiji {
+  opacity: 0.55;
+  animation: taiji-spin 0.5s linear 1;
+}
+
+/* 页面切换过渡：路由切换时模板重新挂载，触发淡入上移 */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-enter {
+  animation: page-enter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 顶部导航切换：左右滑动（前进从右滑入，后退从左滑入） */
+@keyframes slide-in-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(64px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slide-in-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-64px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.slide-in-from-right {
+  animation: slide-in-from-right 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.slide-in-from-left {
+  animation: slide-in-from-left 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 确认弹层：遮罩淡入 + 面板上移 */
+@keyframes modal-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-enter {
+  animation: modal-fade 0.2s ease-out both;
+}
+
+.modal-panel-enter {
+  animation: modal-pop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 用户偏好减少动效时，关闭过渡动画 */
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .slide-in-from-right,
+  .slide-in-from-left,
+  .modal-enter,
+  .modal-panel-enter {
+    animation: none;
+  }
+
+  .coin.is-shaking .coin-inner {
+    animation: none;
+  }
+
+  .taiji-symbol {
+    animation: none;
+  }
+
+  .scroll-top:hover .scroll-top-taiji {
+    animation: none;
+  }
 }

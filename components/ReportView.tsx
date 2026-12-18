@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { DailyFortune, DimensionExplanation, DivinationReport } from "@/services/types";
 import type { CoinFlip } from "@/domain/liuyao";
 import EvidencePanel from "./EvidencePanel";
+import ScrollToTop from "./ScrollToTop";
 
 export type ReportKind = "daily" | "divination";
 
@@ -303,6 +304,8 @@ export default function ReportView({
           </div>
         )}
       </section>
+
+      <ScrollToTop />
     </article>
   );
 }

@@ -5,7 +5,11 @@
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
-import CoinFlipButton from "./CoinFlipButton";
+import CoinFlipButton, {
+  COIN_SHAKE_MS,
+  COIN_STAGGER_MS,
+  COIN_SETTLE_MS,
+} from "./CoinFlipButton";
 
 afterEach(() => {
   cleanup();
@@ -47,7 +51,7 @@ describe("CoinFlipButton（投币按钮）", () => {
     expect(flip.moving).toBe(false);
   });
 
-  it("RANDOM 模式：点击「投第 N 爻」随机抛掷，420ms 动效后落定（FR-207）", () => {
+  it("RANDOM 模式：点击「投第 N 爻」随机抛掷，三枚硬币依次摇动后落定（FR-207）", () => {
     vi.useFakeTimers();
     // 恒返回 0.9 → 三枚皆「反面」→ 老阴（阴爻·动爻）
     vi.spyOn(Math, "random").mockReturnValue(0.9);
@@ -55,9 +59,10 @@ describe("CoinFlipButton（投币按钮）", () => {
     render(<CoinFlipButton index={3} mode="RANDOM" onFlip={onFlip} />);
 
     fireEvent.click(screen.getByRole("button", { name: "投第 3 爻" }));
-    expect(onFlip).not.toHaveBeenCalled(); // 动效尚未结束
+    expect(onFlip).not.toHaveBeenCalled(); // 摇动尚未结束
 
-    vi.advanceTimersByTime(420);
+    const total = 2 * COIN_STAGGER_MS + COIN_SHAKE_MS + COIN_SETTLE_MS;
+    vi.advanceTimersByTime(total);
     expect(onFlip).toHaveBeenCalledTimes(1);
     const flip = onFlip.mock.calls[0][0];
     expect(flip.index).toBe(3);
