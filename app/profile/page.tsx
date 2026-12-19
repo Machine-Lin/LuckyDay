@@ -58,7 +58,9 @@ export default function ProfilePage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const [birthDate, setBirthDate] = useState("");
+  const [birthYear, setBirthYear] = useState("");
+  const [birthMonth, setBirthMonth] = useState("");
+  const [birthDay, setBirthDay] = useState("");
   const [birthTime, setBirthTime] = useState(""); // 精确模式：HH:mm:ss
   const [birthTimeMode, setBirthTimeMode] = useState<BirthTimeMode>("PRECISE");
   const [birthHourBranch, setBirthHourBranch] = useState(""); // 模糊模式：时辰地支
@@ -76,7 +78,10 @@ export default function ProfilePage() {
         const client = await getDbClient();
         const row = await client.repositories.user.getProfile(LOCAL_USER_ID);
         if (active && row) {
-          setBirthDate(row.birth_date ?? "");
+          const { year, month, day } = parseDateParts(row.birth_date ?? "");
+          setBirthYear(year);
+          setBirthMonth(month);
+          setBirthDay(day);
           setBirthTime(row.birth_time ?? "");
           setBirthTimeMode(row.birth_time_mode ?? "PRECISE");
           setBirthHourBranch(row.birth_hour_branch ?? "");
@@ -113,7 +118,8 @@ export default function ProfilePage() {
     );
   }, []);
 
-  const { year: birthYear, month: birthMonth, day: birthDay } = parseDateParts(birthDate);
+  // 出生日期由年/月/日三部分合并而来（任一项未选则为空串）
+  const birthDate = composeDate(birthYear, birthMonth, birthDay);
   const selectedRegion = findRegion(birthRegion);
   const selectedCity = findCity(selectedRegion, birthCity);
   const selectedDistrict = isDirectRegion(selectedRegion)
@@ -142,21 +148,24 @@ export default function ProfilePage() {
       : null;
 
   const handleYearChange = (value: string) => {
+    setBirthYear(value);
+    // 年份变更可能影响 2 月天数，若已选日期超出当月天数则收敛到月末
     const monthNum = Number(birthMonth);
-    const days = monthNum ? daysInMonthOf(Number(value) || YEAR_START, monthNum) : 31;
-    const day = birthDay && Number(birthDay) > days ? String(days).padStart(2, "0") : birthDay;
-    setBirthDate(composeDate(value, birthMonth, day));
+    if (!monthNum) return;
+    const days = daysInMonthOf(Number(value) || YEAR_START, monthNum);
+    if (birthDay && Number(birthDay) > days) setBirthDay(String(days).padStart(2, "0"));
   };
 
   const handleMonthChange = (value: string) => {
+    setBirthMonth(value);
+    if (!value) return;
     const yearNum = Number(birthYear) || YEAR_START;
-    const days = value ? daysInMonthOf(yearNum, Number(value)) : 31;
-    const day = birthDay && Number(birthDay) > days ? String(days).padStart(2, "0") : birthDay;
-    setBirthDate(composeDate(birthYear, value, day));
+    const days = daysInMonthOf(yearNum, Number(value));
+    if (birthDay && Number(birthDay) > days) setBirthDay(String(days).padStart(2, "0"));
   };
 
   const handleDayChange = (value: string) => {
-    setBirthDate(composeDate(birthYear, birthMonth, value));
+    setBirthDay(value);
   };
 
   const handleTimeChange = (value: string) => {
@@ -275,7 +284,9 @@ export default function ProfilePage() {
   };
 
   const reset = () => {
-    setBirthDate("");
+    setBirthYear("");
+    setBirthMonth("");
+    setBirthDay("");
     setBirthTime("");
     setBirthTimeMode("PRECISE");
     setBirthHourBranch("");
