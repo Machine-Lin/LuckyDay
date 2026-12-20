@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Inter } from "next/font/google";
 import NavLinks from "@/components/NavLinks";
+import ApiKeyNotice from "@/components/ApiKeyNotice";
 import "./globals.css";
 
 const inter = Inter({
@@ -37,6 +38,7 @@ export default function RootLayout({
           </nav>
         </header>
         {children}
+        <ApiKeyNotice />
       </body>
     </html>
   );
