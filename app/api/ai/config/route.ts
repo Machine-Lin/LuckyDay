@@ -7,12 +7,14 @@ import {
   toAiConfigView,
   type AiProvider,
 } from "@/lib/ai-config";
+import { resolveUserId } from "@/lib/user-identity";
 
 /**
  * AI 运行时配置接口（H3）
- * GET  /api/ai/config —— 读取当前配置（密钥仅回显掩码，不回显明文，NFR-07）
- * PUT  /api/ai/config —— 更新配置（apiKey 留空表示保留现有密钥）
+ * GET  /api/ai/config —— 读取当前用户配置（密钥仅回显掩码，不回显明文，NFR-07）
+ * PUT  /api/ai/config —— 更新当前用户配置（apiKey 留空表示保留现有密钥）
  *
+ * 按匿名用户 ID（HttpOnly Cookie）隔离：每个用户各自配置一份密钥，互不覆盖。
  * 支持「密钥运行时配置 / 使用自注册 Gitee AI」：provider 可选 deepseek / gitee / custom，
  * 均走 OpenAI 兼容 /chat/completions。
  */
@@ -27,9 +29,16 @@ function fail(code: number, message: string) {
   return NextResponse.json({ code, message, data: null }, { status: 400 });
 }
 
-export async function GET() {
+/** 若本次请求生成了新的匿名用户 ID，则将 Set-Cookie 附加到响应，完成身份落盘 */
+function withCookie(res: NextResponse, setCookie: string | null): NextResponse {
+  if (setCookie) res.headers.set("Set-Cookie", setCookie);
+  return res;
+}
+
+export async function GET(req: Request) {
   await ensureConfigLoaded();
-  return ok(toAiConfigView());
+  const { userId, setCookie } = resolveUserId(req);
+  return withCookie(ok(toAiConfigView(userId)), setCookie);
 }
 
 export async function PUT(req: Request) {
@@ -68,8 +77,9 @@ export async function PUT(req: Request) {
   }
 
   await ensureConfigLoaded();
-  setAiConfig({ provider: provider as AiProvider | undefined, apiKey, baseUrl, modelName, timeoutMs });
+  const { userId, setCookie } = resolveUserId(req);
+  setAiConfig(userId, { provider: provider as AiProvider | undefined, apiKey, baseUrl, modelName, timeoutMs });
   await persistAiConfig();
 
-  return ok(toAiConfigView());
+  return withCookie(ok(toAiConfigView(userId)), setCookie);
 }

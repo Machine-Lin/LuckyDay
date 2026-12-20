@@ -38,6 +38,10 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => {
   };
 });
 
+vi.mock("@/lib/user-identity", () => ({
+  resolveUserId: vi.fn(() => ({ userId: "u-test", setCookie: null })),
+}));
+
 const ORIGINAL_RELAY_TOKEN = process.env.AI_RELAY_TOKEN;
 
 afterEach(() => {
@@ -154,7 +158,7 @@ describe("AI 解读提交接口（H1）", () => {
       model_name: "deepseek-chat",
       prompt_version: "v1",
     };
-    setRelayTask({ request_id: "req-dup", input_fingerprint: "fp-dup", status: "SUCCESS", data });
+    setRelayTask({ user_id: "u-test", request_id: "req-dup", input_fingerprint: "fp-dup", status: "SUCCESS", data });
 
     const res = await POST(postRequest(validBody("req-dup")));
     const body = await res.json();
@@ -166,6 +170,7 @@ describe("AI 解读提交接口（H1）", () => {
 
   it("执行中任务返回 10003", async () => {
     setRelayTask({
+      user_id: "u-test",
       request_id: "req-pending",
       input_fingerprint: "fp-pending",
       status: "PENDING",

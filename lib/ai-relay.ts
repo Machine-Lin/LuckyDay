@@ -329,10 +329,14 @@ export function parseAndValidateOutput(
 }
 
 /** 调用云端模型（30s 超时）；异常映射 §2.2（10004 超时 / 10005 不可用 / 10010 离线） */
-export async function callCloudModel(req: AiRelayRequest, env: RelayEnv): Promise<string> {
+export async function callCloudModel(
+  req: AiRelayRequest,
+  env: RelayEnv,
+  userId: string,
+): Promise<string> {
   await ensureConfigLoaded();
-  // 优先级：测试注入 env > 运行时配置（AI 设置页/持久化） > 环境变量（getAiConfig 内置回退）
-  const cfg = getAiConfig();
+  // 优先级：测试注入 env > 该用户运行时配置（AI 设置页/持久化） > 环境变量（getAiConfig 内置回退）
+  const cfg = getAiConfig(userId);
   const apiKey = env.apiKey ?? cfg.apiKey;
   const baseUrl = env.baseUrl ?? cfg.baseUrl;
   if (!apiKey || !baseUrl) {
@@ -385,6 +389,8 @@ export async function callCloudModel(req: AiRelayRequest, env: RelayEnv): Promis
 export type RelayTaskStatus = "PENDING" | "SUCCESS" | "FAILED";
 
 export interface RelayTask {
+  /** 任务归属的匿名用户 ID（HttpOnly Cookie），按用户隔离，避免跨用户查询他人任务 */
+  user_id: string;
   request_id: string;
   input_fingerprint: string;
   status: RelayTaskStatus;
@@ -394,12 +400,17 @@ export interface RelayTask {
 
 const taskStore = new Map<string, RelayTask>();
 
-export function getRelayTask(requestId: string): RelayTask | undefined {
-  return taskStore.get(requestId);
+/** 任务键：user_id + request_id 复合，保证不同用户的任务互不可见 */
+function taskKey(userId: string, requestId: string): string {
+  return `${userId}:${requestId}`;
+}
+
+export function getRelayTask(userId: string, requestId: string): RelayTask | undefined {
+  return taskStore.get(taskKey(userId, requestId));
 }
 
 export function setRelayTask(task: RelayTask): void {
-  taskStore.set(task.request_id, task);
+  taskStore.set(taskKey(task.user_id, task.request_id), task);
 }
 
 /** 服务端内容指纹（客户端未提供 input_fingerprint 时的回退：由请求内容确定性哈希） */

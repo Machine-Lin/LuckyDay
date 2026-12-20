@@ -11,6 +11,7 @@ import {
 } from "@/lib/ai-relay";
 import { getAiConfig } from "@/lib/ai-config";
 import { checkRateLimit, getClientKey, pruneRateLimits } from "@/lib/rate-limit";
+import { resolveUserId } from "@/lib/user-identity";
 
 /**
  * H1：提交 AI 白话解读任务（《接口设计文档》§4.1.1）
@@ -33,26 +34,41 @@ function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+/** 若本次请求生成了新的匿名用户 ID，则将 Set-Cookie 附加到响应，完成身份落盘 */
+function withCookie(res: NextResponse, setCookie: string | null): NextResponse {
+  if (setCookie) res.headers.set("Set-Cookie", setCookie);
+  return res;
+}
+
 export async function POST(req: Request) {
-  // 0. 鉴权（可选）：部署时配置了 AI_RELAY_TOKEN 则必须携带匹配的 x-relay-token
+  // 0. 身份：匿名用户 ID（HttpOnly Cookie），用于按用户隔离 AI 密钥（方案 B）
+  const { userId, setCookie } = resolveUserId(req);
+
+  // 0.1 鉴权（可选）：部署时配置了 AI_RELAY_TOKEN 则必须携带匹配的 x-relay-token
   const relayToken = process.env.AI_RELAY_TOKEN;
   if (relayToken) {
     const provided = req.headers.get("x-relay-token") ?? "";
     if (!safeEqual(provided, relayToken)) {
-      return NextResponse.json(
-        { code: 10012, message: "unauthorized", data: null },
-        { status: 403 },
+      return withCookie(
+        NextResponse.json(
+          { code: 10012, message: "unauthorized", data: null },
+          { status: 403 },
+        ),
+        setCookie,
       );
     }
   }
 
-  // 0.1 限流：按客户端来源限流，防止公开中转接口被白嫖 AI 额度（429）
+  // 0.2 限流：按客户端来源限流，防止公开中转接口被白嫖 AI 额度（429）
   pruneRateLimits();
   const rl = checkRateLimit(getClientKey(req));
   if (!rl.allowed) {
-    return NextResponse.json(
-      { code: 10011, message: `rate limited, retry after ${rl.retryAfterSec}s`, data: null },
-      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } },
+    return withCookie(
+      NextResponse.json(
+        { code: 10011, message: `rate limited, retry after ${rl.retryAfterSec}s`, data: null },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } },
+      ),
+      setCookie,
     );
   }
 
@@ -61,21 +77,27 @@ export async function POST(req: Request) {
   try {
     relayReq = validateRelayRequest(await req.json());
   } catch (err) {
-    return fail(err, 10001);
+    return withCookie(fail(err, 10001), setCookie);
   }
 
-  // 2. 幂等：同 request_id 已完成 → 10002；执行中 → 10003
-  const existing = getRelayTask(relayReq.request_id);
+  // 2. 幂等：同 request_id 已完成 → 10002；执行中 → 10003（按用户隔离）
+  const existing = getRelayTask(userId, relayReq.request_id);
   if (existing) {
     if (existing.status === "SUCCESS" && existing.data) {
-      return NextResponse.json({ code: 10002, message: "duplicate request", data: existing.data });
+      return withCookie(
+        NextResponse.json({ code: 10002, message: "duplicate request", data: existing.data }),
+        setCookie,
+      );
     }
     if (existing.status === "PENDING") {
-      return NextResponse.json({
-        code: 10003,
-        message: "task is running",
-        data: { request_id: relayReq.request_id, input_fingerprint: existing.input_fingerprint, status: "PENDING" },
-      });
+      return withCookie(
+        NextResponse.json({
+          code: 10003,
+          message: "task is running",
+          data: { request_id: relayReq.request_id, input_fingerprint: existing.input_fingerprint, status: "PENDING" },
+        }),
+        setCookie,
+      );
     }
   }
 
@@ -84,6 +106,7 @@ export async function POST(req: Request) {
 
   // 4. 落 PENDING 状态（供 H2 查询）
   setRelayTask({
+    user_id: userId,
     request_id: relayReq.request_id,
     input_fingerprint: inputFingerprint,
     status: "PENDING",
@@ -91,7 +114,7 @@ export async function POST(req: Request) {
 
   // 5. 调用云端模型（30s 超时）并校验输出
   try {
-    const raw = await callCloudModel(relayReq, {});
+    const raw = await callCloudModel(relayReq, {}, userId);
     const explanation = parseAndValidateOutput(raw, relayReq);
 
     const data: AiRelaySuccessData = {
@@ -99,26 +122,28 @@ export async function POST(req: Request) {
       input_fingerprint: inputFingerprint,
       status: "SUCCESS",
       explanation,
-      model_name: getAiConfig().modelName || "default",
+      model_name: getAiConfig(userId).modelName || "default",
       prompt_version: relayReq.prompt_version,
     };
     setRelayTask({
+      user_id: userId,
       request_id: relayReq.request_id,
       input_fingerprint: inputFingerprint,
       status: "SUCCESS",
       data,
     });
-    return NextResponse.json({ code: 0, message: "success", data });
+    return withCookie(NextResponse.json({ code: 0, message: "success", data }), setCookie);
   } catch (err) {
     const code = err instanceof RelayError ? err.code : 10005;
     const message = err instanceof RelayError ? err.message : "AI service error";
     setRelayTask({
+      user_id: userId,
       request_id: relayReq.request_id,
       input_fingerprint: inputFingerprint,
       status: "FAILED",
       error: message,
     });
-    return fail(err, code, message);
+    return withCookie(fail(err, code, message), setCookie);
   }
 }
 

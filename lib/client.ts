@@ -3,7 +3,12 @@
  * 供各页面/组件（client component）使用，仅浏览器侧运行。
  */
 
-/** 本地单用户档案 ID（无登录体系，本地 SQLite 固定使用 id=1） */
+/**
+ * 本地档案 ID（无登录体系）。
+ * 业务数据（档案/运势/占卜/历史）存储于浏览器本地 IndexedDB（sql.js），
+ * 每个浏览器即一个独立用户，本地库固定使用 id=1 作为唯一档案键。
+ * 此 ID 仅用于本地数据层，与服务端 AI 配置的匿名用户 ID（HttpOnly Cookie，string，见 lib/user-identity.ts）相互独立。
+ */
 export const LOCAL_USER_ID = 1;
 
 /**

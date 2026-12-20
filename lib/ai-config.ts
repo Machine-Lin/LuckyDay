@@ -3,6 +3,7 @@
  * 支持运行时配置 AI 提供商 / 密钥 / 模型，密钥不写死在代码与配置文件（NFR-07、AC-13）。
  *
  * - 密钥仅存服务端：内存 + 本地 .data/ai-config.json（已 gitignore），不向客户端回显明文；
+ * - 按「匿名用户 ID」隔离：每个用户各自配置一份密钥，互不覆盖（方案 B）；
  * - 未配置时回退到环境变量（AI_API_KEY / AI_API_BASE_URL / AI_MODEL_NAME / AI_TIMEOUT_MS）；
  * - 提供 DeepSeek / Gitee AI / 自定义（OpenAI 兼容）三类预设，均走 /chat/completions 协议。
  *
@@ -72,8 +73,14 @@ function inferProvider(baseUrl: string): AiProvider {
   return "custom";
 }
 
-/** 内存中的运行时配置（模块单例；进程重启后从磁盘恢复） */
-let runtime: AiRuntimeConfig | null = null;
+/** 规整持久化 provider 字段（非法值回退 deepseek） */
+function toProvider(value: unknown): AiProvider {
+  if (value === "deepseek" || value === "gitee" || value === "custom") return value;
+  return "deepseek";
+}
+
+/** 内存中的按用户隔离的运行时配置（模块单例；进程重启后从磁盘恢复） */
+let runtimeByUser = new Map<string, AiRuntimeConfig>();
 
 /** 环境变量回退（部署注入的内部密钥；默认留空，需运行时配置或部署注入） */
 function envFallback(): AiRuntimeConfig {
@@ -88,34 +95,38 @@ function envFallback(): AiRuntimeConfig {
   };
 }
 
-/**
- * 读取当前生效配置：用户运行时配置优先，但用户未配置密钥（留空）时回退到部署注入的
- * 内部密钥（AI_API_KEY）。即：内部密钥仅在用户没有自配置密钥时生效，用户自配置后内部密钥停止调用。
- */
-export function getAiConfig(): AiRuntimeConfig {
+/** 取某用户生效配置：用户运行时配置优先，但用户未配置密钥（留空）时回退到部署注入的内部密钥 */
+function getUserConfig(userId: string): AiRuntimeConfig {
   const env = envFallback();
-  if (!runtime) return env;
+  const rt = runtimeByUser.get(userId);
+  if (!rt) return env;
   return {
-    provider: runtime.provider,
-    apiKey: runtime.apiKey || env.apiKey,
-    baseUrl: runtime.baseUrl,
-    modelName: runtime.modelName,
-    timeoutMs: runtime.timeoutMs,
+    provider: rt.provider,
+    apiKey: rt.apiKey || env.apiKey,
+    baseUrl: rt.baseUrl,
+    modelName: rt.modelName,
+    timeoutMs: rt.timeoutMs,
   };
 }
 
-/** 运行时覆盖配置（apiKey/baseUrl/modelName 留空则保留现有值），返回生效配置 */
-export function setAiConfig(patch: Partial<AiRuntimeConfig>): AiRuntimeConfig {
-  const current = getAiConfig();
-  const prevKey = runtime?.apiKey ?? "";
-  runtime = {
+/** 读取某用户当前生效配置 */
+export function getAiConfig(userId: string): AiRuntimeConfig {
+  return getUserConfig(userId);
+}
+
+/** 覆盖某用户运行时配置（apiKey/baseUrl/modelName 留空则保留现有值），返回生效配置 */
+export function setAiConfig(userId: string, patch: Partial<AiRuntimeConfig>): AiRuntimeConfig {
+  const current = getUserConfig(userId);
+  const prevKey = runtimeByUser.get(userId)?.apiKey ?? "";
+  const next: AiRuntimeConfig = {
     provider: patch.provider ?? current.provider,
     apiKey: patch.apiKey !== undefined && patch.apiKey !== "" ? patch.apiKey : prevKey,
     baseUrl: patch.baseUrl !== undefined && patch.baseUrl !== "" ? patch.baseUrl : current.baseUrl,
     modelName: patch.modelName !== undefined && patch.modelName !== "" ? patch.modelName : current.modelName,
     timeoutMs: patch.timeoutMs ?? current.timeoutMs,
   };
-  return { ...runtime };
+  runtimeByUser.set(userId, next);
+  return { ...next };
 }
 
 /** 密钥掩码：仅显示后 4 位，用于客户端回显 */
@@ -124,9 +135,9 @@ export function maskKey(key: string): string {
   return key.length <= 4 ? "****" : `****${key.slice(-4)}`;
 }
 
-/** 客户端可见视图（不含明文密钥） */
-export function toAiConfigView(): AiConfigView {
-  const cfg = getAiConfig();
+/** 某用户客户端可见视图（不含明文密钥） */
+export function toAiConfigView(userId: string): AiConfigView {
+  const cfg = getAiConfig(userId);
   return {
     provider: cfg.provider,
     baseUrl: cfg.baseUrl,
@@ -137,32 +148,46 @@ export function toAiConfigView(): AiConfigView {
   };
 }
 
-/** 从磁盘恢复运行时配置（进程冷启动时调用；失败静默回退环境变量） */
+/** 从磁盘恢复按用户隔离的运行时配置（进程冷启动时调用；失败静默回退环境变量） */
 async function loadAiConfigFromDisk(): Promise<void> {
   try {
     const raw = await fs.readFile(CONFIG_FILE, "utf8");
-    const parsed = JSON.parse(raw) as Partial<AiRuntimeConfig>;
-    if (parsed && typeof parsed === "object") {
-      const fallback = envFallback();
-      runtime = {
-        provider: parsed.provider ?? fallback.provider,
-        apiKey: typeof parsed.apiKey === "string" ? parsed.apiKey : "",
-        baseUrl: parsed.baseUrl ?? fallback.baseUrl,
-        modelName: parsed.modelName ?? fallback.modelName,
-        timeoutMs: Number(parsed.timeoutMs) || 30_000,
-      };
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object") return;
+
+    const obj = parsed as Record<string, unknown>;
+    const users = obj.users;
+    // 旧版全局扁平结构（无 users）：无法归属到具体用户，直接忽略，避免回退为共享密钥
+    if (!users || typeof users !== "object") return;
+
+    const fallback = envFallback();
+    const map = new Map<string, AiRuntimeConfig>();
+    for (const [id, entry] of Object.entries(users as Record<string, unknown>)) {
+      if (!entry || typeof entry !== "object") continue;
+      const e = entry as Record<string, unknown>;
+      map.set(id, {
+        provider: toProvider(e.provider),
+        apiKey: typeof e.apiKey === "string" ? e.apiKey : "",
+        baseUrl: typeof e.baseUrl === "string" ? e.baseUrl : fallback.baseUrl,
+        modelName: typeof e.modelName === "string" ? e.modelName : fallback.modelName,
+        timeoutMs: Number(e.timeoutMs) || 30_000,
+      });
     }
+    runtimeByUser = map;
   } catch {
     // 无持久化文件或解析失败：忽略，使用环境变量
   }
 }
 
-/** 持久化运行时配置到磁盘（密钥仅存服务端本地，.data/ 已 gitignore） */
+/** 持久化按用户隔离的运行时配置到磁盘（密钥仅存服务端本地，.data/ 已 gitignore） */
 export async function persistAiConfig(): Promise<void> {
-  if (!runtime) return;
   try {
     await fs.mkdir(CONFIG_DIR, { recursive: true });
-    await fs.writeFile(CONFIG_FILE, JSON.stringify(runtime, null, 2), "utf8");
+    const users: Record<string, AiRuntimeConfig> = {};
+    for (const [id, cfg] of runtimeByUser) {
+      users[id] = cfg;
+    }
+    await fs.writeFile(CONFIG_FILE, JSON.stringify({ users }, null, 2), "utf8");
   } catch {
     // 磁盘不可写（如只读部署）：静默降级为仅内存
   }

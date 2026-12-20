@@ -109,7 +109,7 @@ export function buildFallbackExplanation(input: ExplainInput, requestId: string,
       overall: {
         state: fortuneResult.overall,
         conclusion: `就「${topic}」所问，${profileBrief}提示：${fortuneResult.overall}。宜结合事项实际情况谨慎判断。`,
-        caution: "AI 暂不可用，未能调用云端解读；本解读由本地模板生成，仅供参考，不构成决策依据。",
+        caution: "AI 暂不可用，未能调用云端解读；本解读由本地固定模板生成，仅供参考，不构成决策依据。",
         action_suggestion: `${unavailableNote}围绕「${topic}」，${profileBrief}并参考典籍依据，结合个人实际情况综合判断。`,
       },
       dimensions: divDimensions,
@@ -130,7 +130,7 @@ export function buildFallbackExplanation(input: ExplainInput, requestId: string,
     overall: {
       state: fortuneResult.overall,
       conclusion: `今日${profileBrief}提示：${fortuneResult.overall}。宜结合自身实际情况谨慎行事。`,
-      caution: "AI 暂不可用，未能调用云端解读；本解读由本地模板生成，仅供参考，不构成决策依据。",
+      caution: "AI 暂不可用，未能调用云端解读；本解读由本地固定模板生成，仅供参考，不构成决策依据。",
       action_suggestion: `${unavailableNote}${profileBrief}并参考典籍依据，结合个人实际情况综合判断。`,
     },
     dimensions: {

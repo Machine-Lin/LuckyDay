@@ -209,17 +209,17 @@ describe("parseAndValidateOutput（§2.2 10006/10007）", () => {
 describe("callCloudModel（错误码映射）", () => {
   it("成功 → 返回模型内容", async () => {
     const env: RelayEnv = { ...ENV, fetchImpl: mockFetch({ choices: [{ message: { content: "hello" } }] }) };
-    expect(await callCloudModel(DAILY_REQ, env)).toBe("hello");
+    expect(await callCloudModel(DAILY_REQ, env, "test-user")).toBe("hello");
   });
 
   it("HTTP 非 2xx → 10005", async () => {
     const env: RelayEnv = { ...ENV, fetchImpl: mockFetch({}, false, 500) };
-    expect(await codeOfAsync(callCloudModel(DAILY_REQ, env))).toBe(10005);
+    expect(await codeOfAsync(callCloudModel(DAILY_REQ, env, "test-user"))).toBe(10005);
   });
 
   it("空内容 → 10006", async () => {
     const env: RelayEnv = { ...ENV, fetchImpl: mockFetch({ choices: [{ message: { content: "" } }] }) };
-    expect(await codeOfAsync(callCloudModel(DAILY_REQ, env))).toBe(10006);
+    expect(await codeOfAsync(callCloudModel(DAILY_REQ, env, "test-user"))).toBe(10006);
   });
 
   it("超时（AbortError）→ 10004", async () => {
@@ -231,7 +231,7 @@ describe("callCloudModel（错误码映射）", () => {
         throw e;
       },
     };
-    expect(await codeOfAsync(callCloudModel(DAILY_REQ, env))).toBe(10004);
+    expect(await codeOfAsync(callCloudModel(DAILY_REQ, env, "test-user"))).toBe(10004);
   });
 
   it("网络异常 → 10010", async () => {
@@ -241,12 +241,12 @@ describe("callCloudModel（错误码映射）", () => {
         throw new Error("network down");
       },
     };
-    expect(await codeOfAsync(callCloudModel(DAILY_REQ, env))).toBe(10010);
+    expect(await codeOfAsync(callCloudModel(DAILY_REQ, env, "test-user"))).toBe(10010);
   });
 
   it("未配置密钥/基址 → 10005", async () => {
     const env: RelayEnv = { apiKey: "", baseUrl: "" };
-    expect(await codeOfAsync(callCloudModel(DAILY_REQ, env))).toBe(10005);
+    expect(await codeOfAsync(callCloudModel(DAILY_REQ, env, "test-user"))).toBe(10005);
   });
 });
 
@@ -265,9 +265,10 @@ describe("deriveContentFingerprint（内容指纹）", () => {
 });
 
 describe("RelayTask 内存任务存储", () => {
-  it("set/get 往返一致，未知 id 返回 undefined", () => {
-    setRelayTask({ request_id: "t1", input_fingerprint: "fp", status: "SUCCESS" });
-    expect(getRelayTask("t1")?.status).toBe("SUCCESS");
-    expect(getRelayTask("nope")).toBeUndefined();
+  it("set/get 往返一致，未知 id 返回 undefined，且按用户隔离", () => {
+    setRelayTask({ user_id: "u1", request_id: "t1", input_fingerprint: "fp", status: "SUCCESS" });
+    expect(getRelayTask("u1", "t1")?.status).toBe("SUCCESS");
+    expect(getRelayTask("u1", "nope")).toBeUndefined();
+    expect(getRelayTask("u2", "t1")).toBeUndefined();
   });
 });
