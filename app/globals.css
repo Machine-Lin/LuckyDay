@@ -387,13 +387,46 @@ input[type="checkbox"] {
   animation: modal-pop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* 左下角提示条：滑入 + 自动消失进度条 */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.toast-enter {
+  animation: toast-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes toast-progress {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0%;
+  }
+}
+
+.toast-progress {
+  animation-name: toast-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
 /* 用户偏好减少动效时，关闭过渡动画 */
 @media (prefers-reduced-motion: reduce) {
   .page-enter,
   .slide-in-from-right,
   .slide-in-from-left,
   .modal-enter,
-  .modal-panel-enter {
+  .modal-panel-enter,
+  .toast-enter,
+  .toast-progress {
     animation: none;
   }
 

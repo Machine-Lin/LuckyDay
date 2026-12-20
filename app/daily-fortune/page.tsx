@@ -15,6 +15,7 @@ import { LOCAL_USER_ID, getBeijingToday } from "@/lib/client";
 import HexagramCasting from "@/components/HexagramCasting";
 import ReportView from "@/components/ReportView";
 import TaijiLoader from "@/components/TaijiLoader";
+import AiUnavailableToast from "@/components/AiUnavailableToast";
 
 type CoinMode = "MANUAL" | "RANDOM";
 
@@ -44,6 +45,7 @@ export default function DailyFortunePage() {
   const [flips, setFlips] = useState<(CoinFlip | null)[]>(toSlots([]));
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [toastTrigger, setToastTrigger] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -128,6 +130,7 @@ export default function DailyFortunePage() {
       const generated = await confirmHexagram(session.id);
       setReport(generated);
       setPhase("report");
+      if (generated.isDegraded) setToastTrigger((t) => t + 1);
     } catch (e) {
       setError(e instanceof Error ? e.message : "生成报告失败");
       setPhase("casting");
@@ -138,6 +141,7 @@ export default function DailyFortunePage() {
     return (
       <main className="mx-auto w-full max-w-5xl px-5 py-12 sm:px-6 sm:py-20">
         <ReportView kind="daily" data={report} />
+        <AiUnavailableToast trigger={toastTrigger} />
       </main>
     );
   }
@@ -288,6 +292,8 @@ export default function DailyFortunePage() {
           <TaijiLoader />
         </div>
       )}
+
+      <AiUnavailableToast trigger={toastTrigger} />
     </main>
   );
 }

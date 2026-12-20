@@ -115,7 +115,7 @@ export default function AiSettingsPage() {
           配置 AI 解读使用的模型服务；密钥仅存服务端，不写死在代码与配置文件中
         </p>
         <p className="mx-auto mt-4 max-w-xl border-l-2 border-rule pl-4 text-left text-xs leading-relaxed text-ink-muted">
-          说明：本应用已内部配置 DeepSeek API 密钥，开箱即可使用；若你在此自行填写密钥，将优先使用你的密钥，内部密钥自动停止调用。
+          说明：本应用已内部配置 DeepSeek API 密钥，开箱即可使用（暂无模型服务）；若你在此自行填写密钥，将优先使用你的密钥，内部密钥自动停止调用。
         </p>
       </header>
 

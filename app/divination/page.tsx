@@ -14,6 +14,7 @@ import { LOCAL_USER_ID, getBeijingToday } from "@/lib/client";
 import HexagramCasting from "@/components/HexagramCasting";
 import ReportView from "@/components/ReportView";
 import TaijiLoader from "@/components/TaijiLoader";
+import AiUnavailableToast from "@/components/AiUnavailableToast";
 
 type CoinMode = "MANUAL" | "RANDOM";
 
@@ -41,6 +42,7 @@ export default function DivinationPage() {
   const [flips, setFlips] = useState<(CoinFlip | null)[]>(toSlots([]));
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [toastTrigger, setToastTrigger] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -115,6 +117,7 @@ export default function DivinationPage() {
       const generated = await generateDivinationReport(session.id);
       setReport(generated);
       setPhase("report");
+      if (generated.isDegraded) setToastTrigger((t) => t + 1);
     } catch (e) {
       setError(e instanceof Error ? e.message : "生成报告失败");
       setPhase("casting");
@@ -140,6 +143,7 @@ export default function DivinationPage() {
             再占一卦
           </button>
         </div>
+        <AiUnavailableToast trigger={toastTrigger} />
       </main>
     );
   }
@@ -274,6 +278,8 @@ export default function DivinationPage() {
           <TaijiLoader />
         </div>
       )}
+
+      <AiUnavailableToast trigger={toastTrigger} />
     </main>
   );
 }

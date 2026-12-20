@@ -73,6 +73,9 @@ export function buildFallbackExplanation(input: ExplainInput, requestId: string,
     ? `结合您的八字日主「${input.bazi.dayMaster}」与卦象「${hexagram.original}」`
     : `结合卦象「${hexagram.original}」`;
 
+  // 无法调用 AI（未配置密钥/离线/超时等）时的降级提示：建议仍由本地规则生成，仅供参考
+  const unavailableNote = "无法调用 AI，以下建议由本地规则生成，仅供参考：";
+
   // 专项占卜：围绕所问事项生成针对性维度解读与建议（不再使用生活五维度）
   if (input.reportType === "DIVINATION") {
     const topic = input.divinationTopic?.trim() || "所问事项";
@@ -80,22 +83,22 @@ export function buildFallbackExplanation(input: ExplainInput, requestId: string,
       situation: {
         conclusion: "观卦知势",
         explanation: `就「${topic}」当前所处状态，${profileBrief}提示：${fortuneResult.overall}。`,
-        action_suggestion: `${profileBrief}并参考典籍依据，先厘清「${topic}」的现状与已具备的条件，再作下一步判断。`,
+        action_suggestion: `${unavailableNote}${profileBrief}并参考典籍依据，先厘清「${topic}」的现状与已具备的条件，再作下一步判断。`,
       },
       trend: {
         conclusion: "顺势而为",
         explanation: `就「${topic}」的发展趋势，${profileBrief}提示：${fortuneResult.overall}，宜顺应其势推进。`,
-        action_suggestion: `${profileBrief}并参考典籍依据，围绕「${topic}」留意后续变化，关键节点前先核实信息。`,
+        action_suggestion: `${unavailableNote}${profileBrief}并参考典籍依据，围绕「${topic}」留意后续变化，关键节点前先核实信息。`,
       },
       risk: {
         conclusion: "防患未然",
         explanation: `就「${topic}」可能的风险，${profileBrief}提示：${fortuneResult.overall}，宜留意其中变数。`,
-        action_suggestion: `${profileBrief}并参考典籍依据，针对「${topic}」的潜在风险提前设防，不轻信、不冒进。`,
+        action_suggestion: `${unavailableNote}${profileBrief}并参考典籍依据，针对「${topic}」的潜在风险提前设防，不轻信、不冒进。`,
       },
       outcome: {
         conclusion: "循序渐进",
         explanation: `就「${topic}」的结果走向，${profileBrief}提示：${fortuneResult.overall}，结果需结合行动逐步显现。`,
-        action_suggestion: `${profileBrief}并参考典籍依据，围绕「${topic}」持续跟进、及时调整，结果自然水到渠成。`,
+        action_suggestion: `${unavailableNote}${profileBrief}并参考典籍依据，围绕「${topic}」持续跟进、及时调整，结果自然水到渠成。`,
       },
     };
     return {
@@ -106,8 +109,8 @@ export function buildFallbackExplanation(input: ExplainInput, requestId: string,
       overall: {
         state: fortuneResult.overall,
         conclusion: `就「${topic}」所问，${profileBrief}提示：${fortuneResult.overall}。宜结合事项实际情况谨慎判断。`,
-        caution: "本解读为本地固定模板生成，仅供参考，不构成决策依据。",
-        action_suggestion: `围绕「${topic}」，${profileBrief}并参考典籍依据，结合个人实际情况综合判断。`,
+        caution: "AI 暂不可用，未能调用云端解读；本解读由本地模板生成，仅供参考，不构成决策依据。",
+        action_suggestion: `${unavailableNote}围绕「${topic}」，${profileBrief}并参考典籍依据，结合个人实际情况综合判断。`,
       },
       dimensions: divDimensions,
       promptVersion: input.promptVersion,
@@ -117,7 +120,7 @@ export function buildFallbackExplanation(input: ExplainInput, requestId: string,
   const dimension = (label: string, conclusion: string): DimensionExplanation => ({
     conclusion,
     explanation: `从「${label}」维度看，今日方向为「${conclusion}」，宜顺应其势、循序渐进。`,
-    action_suggestion: `${profileBrief}并参考典籍依据，从「${label}」角度稳妥推进。`,
+    action_suggestion: `${unavailableNote}${profileBrief}并参考典籍依据，从「${label}」角度稳妥推进。`,
   });
   return {
     requestId,
@@ -127,8 +130,8 @@ export function buildFallbackExplanation(input: ExplainInput, requestId: string,
     overall: {
       state: fortuneResult.overall,
       conclusion: `今日${profileBrief}提示：${fortuneResult.overall}。宜结合自身实际情况谨慎行事。`,
-      caution: "本解读为本地固定模板生成，仅供参考，不构成决策依据。",
-      action_suggestion: `${profileBrief}并参考典籍依据，结合个人实际情况综合判断。`,
+      caution: "AI 暂不可用，未能调用云端解读；本解读由本地模板生成，仅供参考，不构成决策依据。",
+      action_suggestion: `${unavailableNote}${profileBrief}并参考典籍依据，结合个人实际情况综合判断。`,
     },
     dimensions: {
       career: dimension("事业", fortuneResult.career),
